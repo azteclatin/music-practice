@@ -133,7 +133,7 @@ ul.clean li:first-child{border-top:0}
 </div></div>
 <main class="home"><div class="wrap">
 <div class="grid2">
-<div class="card"><h3>This week</h3><div class="muted" id="wkTxt"></div><div class="bars" id="wkBars"></div></div>
+<div class="card"><h3>Your practice</h3><div id="wkTxt"></div><div class="bars" id="wkBars"></div><p class="muted" style="margin:14px 0 0">Recent sessions</p><ul class="clean" id="recent" style="font-size:15px"></ul><p class="note">Saved after every line, in this browser. Phone and laptop keep separate progress: use Back up progress in Settings to move it.</p></div>
 <div class="card"><h3>Weekly check</h3><div id="wcTxt" class="muted"></div><div class="bars" id="wcBars"></div><div class="row" style="margin-top:12px"><button class="btn small" data-act="weekly" id="wcBtn">Take the weekly check</button></div></div>
 </div>
 <div class="card"><h3>Your notes</h3><p class="muted">First-try accuracy and average time for each note you have met. Short bar or red means it will come back more often.</p><div id="noteGrid"></div></div>
@@ -348,7 +348,10 @@ function renderHome(){
  const td=dayNum(today()),days=[];let tot=0,act=0;
  for(let i=6;i>=0;i--){const k=keyOf(td-i),v=S.days[k];const mn=v?v.ms/60000:0;tot+=mn;if(v)act++;days.push({k,mn,lab:'SMTWTFS'[new Date(...k.split('-').map((x,j)=>j===1?x-1:+x)).getDay()]})}
  const mx=Math.max(5,...days.map(d=>d.mn));
- $('wkTxt').textContent=`${Math.round(tot)} minutes over ${act} day${act===1?'':'s'}. Aim for a little every day.`;
+ const tv=S.days[today()];
+ $('wkTxt').innerHTML=`<b>Today: ${tv?Math.max(1,Math.round(tv.ms/60000)):0} min, ${tv?tv.n:0} notes.</b> This week: ${Math.round(tot)||(act?1:0)} min over ${act} day${act===1?'':'s'}.`;
+ const rs=S.sessions.slice(-5).reverse();
+ $('recent').innerHTML=rs.length?rs.map(s=>`<li><b>${esc(s.d===today()?'Today':s.d)}</b> · ${Math.max(1,Math.round((s.ms||0)/60000))} min · ${s.n} notes · ${pct(s.acc)} first try${s.med?' · '+sec(s.med):''}${s.racc!=null?` · rhythm ${pct(s.racc)}`:''}${s.kind==='weekly'?' · weekly check':''}</li>`).join(''):'<li class="muted">Your sessions will show here.</li>';
  $('wkBars').innerHTML=days.map(d=>`<div><span class="${d.mn?'':'zero'}" style="height:${Math.max(3,d.mn/mx*70)}px"></span>${d.lab}</div>`).join('');
  // weekly
  const lastW=S.weekly[S.weekly.length-1];const since=lastW?td-dayNum(lastW.d):(S.first?td-dayNum(S.first):0);
@@ -412,7 +415,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 async function startSession(kind){
  if(S.set.input==='mic'){try{await Mic.start()}catch(e){S.set.input='tap';save();G0note='The microphone is not available on this page, so tap the keys below. Open the mic version of the app to play on your piano.'}}
  Mic.listener=onNote;
- G={kind,mode:'notes',rl:0,rres:[],t0:Date.now(),end:Date.now()+S.set.mins*60000-(rhythmOn()&&kind==='daily'?60000:0),res:[],xp:0,combo:0,best:0,lines:0,stage0:S.stage,leveled:[],pause:false};
+ G={sid:Date.now(),lc:Date.now(),ci:0,cx:0,lv0:lvl(),kind,mode:'notes',rl:0,rres:[],t0:Date.now(),end:Date.now()+S.set.mins*60000-(rhythmOn()&&kind==='daily'?60000:0),res:[],xp:0,combo:0,best:0,lines:0,stage0:S.stage,leveled:[],pause:false};
  lockWake();show('play');
  $('pKb').hidden=S.set.input!=='tap';$('pHeard').hidden=S.set.input==='tap';
  $('pXp').textContent=0;$('pCombo').textContent='';
@@ -489,18 +492,15 @@ function advance(){const L=G.line;L.idx++;G.noteT=now();G.ghost=null;renderBoard
 function lineDone(){
  if(S.set.pace==='beat'){const r=G.line.notes,a=r.filter(x=>x.state==='ok').length/r.length;if(a>=.9)S.set.bpm=Math.min(120,S.set.bpm+4);else if(a<.6)S.set.bpm=Math.max(20,S.set.bpm-4)}
  if(G.kind==='daily'&&S.stage<STAGES.length-1){const r=S.recent.slice(-24);if(r.length>=24){const acc=r.filter(x=>x.ok).length/24,md=median(r.filter(x=>x.ok&&x.ms!=null).map(x=>x.ms));if(acc>=.9&&(S.set.pace==='beat'||(md!=null&&md<=3000))){S.stage++;S.recent=[];S.seen.push(S.stage);G.leveled.push(S.stage);G.xp+=50;setCombo();save();setTimeout(()=>{if(G){newCard(S.stage,true)}},500);setTimeout(nextLine,550);return}}}
- save();setTimeout(nextLine,650)}
+ commit();setTimeout(nextLine,650)}
 function finish(){
- if(!G)return;const g=G;clearInterval(g.beat);clearTimeout(g.beatT);clearInterval(g.timer);(g.rto||[]).forEach(clearTimeout);cancelAnimationFrame(g.raf);G=null;Mic.listener=null;Mic.onOnset=null;overlay('');
+ if(!G)return;const g=G;if(g.res.length||g.rres.length)commit(g);clearInterval(g.beat);clearTimeout(g.beatT);clearInterval(g.timer);(g.rto||[]).forEach(clearTimeout);cancelAnimationFrame(g.raf);G=null;Mic.listener=null;Mic.onOnset=null;overlay('');
  try{wake&&wake.release()}catch(e){}wake=null;
  if(!g.res.length&&!g.rres.length){show('home');renderHome();return}
+ commit(g);
  const k=today(),ms=Date.now()-g.t0,okN=g.res.filter(r=>r.ok).length,acc=g.res.length?okN/g.res.length:null,md=median(g.res.filter(r=>r.ms!=null&&r.ok).map(r=>r.ms));
- const dv=S.days[k]||(S.days[k]={ms:0,n:0,ok:0});dv.ms+=ms;dv.n+=g.res.length;dv.ok+=okN;
- if(!S.first)S.first=k;
- if(S.last!==k){S.streak=S.last&&dayNum(k)-dayNum(S.last)===1?S.streak+1:1;S.last=k}
- let bonus=20+5*Math.min(S.streak,7);g.xp+=bonus;
- const before=lvl();S.xp+=g.xp;
- S.sessions.push({d:k,n:g.res.length,acc,med:md,xp:g.xp,stage:S.stage,kind:g.kind});if(S.sessions.length>200)S.sessions.shift();
+ let bonus=20+5*Math.min(S.streak,7);g.xp+=bonus;S.xp+=bonus;g.cx=g.xp;
+ const before=g.lv0;commit(g);
  let prevW=null;if(g.kind==='weekly'){prevW=S.weekly[S.weekly.length-1]||null;S.weekly.push({d:k,acc,med:md,n:g.res.length})}
  save();
  // per-note this session
@@ -586,8 +586,20 @@ function scoreRhythm(){
  let sub=[];const miss=on.length-ok;if(miss)sub.push(`${miss} note${miss>1?'s':''} missed`);if(extra)sub.push(`${extra} extra tap${extra>1?'s':''}`);if(Math.abs(mo)>45)sub.push(mo>0?'a little late on average':'a little early on average');
  $('pFb').className='fb'+(acc<.6?' bad':'');$('pFb').innerHTML=esc(msg)+(sub.length?`<small>${esc(sub.join(' · '))}</small>`:'');
  if(sr.lvl<RLV.length-1&&sr.recent.length>=3&&sr.recent.slice(-3).every(a=>a>=.9)){sr.lvl++;sr.recent=[];G.rup=true;G.xp+=30;setCombo();$('pFb').innerHTML+=`<small class="tick">New rhythm level: ${esc(RLV[sr.lvl].name)}</small>`}
- save();renderRhythm(null);G.rto.push(setTimeout(()=>{if(G)nextLine()},2200))}
+ commit();renderRhythm(null);G.rto.push(setTimeout(()=>{if(G)nextLine()},2200))}
 
+/* ---------- saving as you go ---------- */
+function commit(g){g=g||G;if(!g||(!g.res.length&&!(g.rres||[]).length))return;
+ const t=Date.now(),k=today(),d=Math.min(t-g.lc,120000);g.lc=t;
+ const dv=S.days[k]||(S.days[k]={ms:0,n:0,ok:0});dv.ms+=d;const nr=g.res.slice(g.ci);dv.n+=nr.length;dv.ok+=nr.filter(r=>r.ok).length;g.ci=g.res.length;
+ S.xp+=g.xp-g.cx;g.cx=g.xp;
+ if(!S.first)S.first=k;
+ if(S.last!==k){S.streak=S.last&&dayNum(k)-dayNum(S.last)===1?S.streak+1:1;S.last=k}
+ const okN=g.res.filter(r=>r.ok).length,rec={id:g.sid,d:k,ms:t-g.t0,n:g.res.length,acc:g.res.length?okN/g.res.length:null,med:median(g.res.filter(r=>r.ms!=null&&r.ok).map(r=>r.ms)),racc:g.rres.length?g.rres.reduce((s,x)=>s+x,0)/g.rres.length:null,xp:g.xp,stage:S.stage,kind:g.kind};
+ const i=S.sessions.findIndex(s=>s.id===g.sid);if(i>=0)S.sessions[i]=rec;else{S.sessions.push(rec);if(S.sessions.length>200)S.sessions.shift()}
+ save()}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')commit()});
+window.addEventListener('pagehide',()=>commit());
 /* ---------- backup ---------- */
 function backup(){const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));overlay(`<h2>Back up progress</h2><p class="muted">Progress is saved in this browser. To move it to another phone, browser or the other version of the app, copy this code and paste it there.</p><textarea id="bkCode" readonly>${esc(code)}</textarea><div class="row" style="margin:10px 0 18px"><button class="btn small" data-act="copy">Copy code</button><span id="bkMsg" class="muted"></span></div><h3>Restore</h3><textarea id="bkIn" placeholder="Paste a progress code"></textarea><div class="row" style="margin-top:10px"><button class="btn small" data-act="restore">Restore</button><button class="btn small ghost" data-act="close">Close</button></div>`)}
 
