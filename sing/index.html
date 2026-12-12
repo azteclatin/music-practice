@@ -113,6 +113,9 @@ canvas#lane{display:block;width:100%;height:min(38vh,280px)}
 .ring{display:block;margin:0 auto}
 .float{position:fixed;font-weight:800;color:var(--hot);pointer-events:none;animation:up 1s ease-out forwards;font-size:22px;z-index:30;text-shadow:0 1px 3px #0008}
 @keyframes up{to{transform:translateY(-50px);opacity:0}}
+.legend{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-size:13px;color:var(--soft);margin:-2px 0 8px}.legend i{display:inline-block;width:14px;height:6px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.intro{background:var(--panel);border-radius:18px;padding:18px;margin-top:10px}.intro ol{margin:8px 0 0;padding-left:22px}.intro li{margin:6px 0;font-size:17px}
+ol.todo{margin:6px 0;padding-left:22px}ol.todo li{margin:8px 0}
 .micline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;margin:0 0 8px}.micline .meter{width:90px}.micline .note{flex:1 1 180px;text-align:center}.sens{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border-radius:12px;padding:2px}.sens button{width:40px;height:40px;border-radius:10px;font-size:22px;font-weight:700}.sens b{min-width:1.2em;text-align:center}
 .meter{height:8px;background:var(--line);border-radius:4px;overflow:hidden;width:140px}
 .meter i{display:block;height:100%;background:var(--ok);width:0}
@@ -149,6 +152,7 @@ canvas#lane{display:block;width:100%;height:min(38vh,280px)}
 <div class="big3"><div><b id="vAcc">–</b><span>notes in tune</span></div><div><b id="vCents">–</b><span>avg off (cents)</span></div><div><b id="vLvl">1</b><span>pitch level</span></div></div>
 <p class="note">100 cents is one piano key. Under 25 cents off sounds in tune to most listeners.</p></div>
 </div>
+<div class="card"><h3>What today's session does</h3><ol class="todo" id="todayList"></ol></div>
 <div class="card"><h3>Next unlock</h3><div id="nextTxt"></div></div>
 </div></main>
 </div>
@@ -246,6 +250,7 @@ canvas#lane{display:block;width:100%;height:min(38vh,280px)}
 <p class="muted" id="sSub"></p>
 <div id="sExtra"></div>
 <div class="lanebox" id="laneBox"><canvas id="lane"></canvas><span class="tgt" id="lTgt" hidden></span><span class="you" id="lYou"></span></div>
+<div class="legend" id="legend"><span><i style="background:#ff7aa8"></i>Target note</span><span><i style="background:#4ade80"></i>You, on it</span><span><i style="background:#ffb35c"></i>You, off it</span></div>
 <div class="micline"><span class="meter"><i id="sMeter"></i></span><span id="micTxt" class="note">Mic starting…</span><span class="sens"><button type="button" data-act="sensdn" aria-label="Lower mic sensitivity">−</button><b id="sensV"></b><button type="button" data-act="sensup" aria-label="Raise mic sensitivity">+</button></span><button class="btn small ghost" id="micFix" data-act="micfix" hidden>Fix mic</button></div>
 <div class="status" id="sStatus"></div>
 <div class="sbtns" id="sBtns"></div>
@@ -394,6 +399,7 @@ function render(){
  const hm=S.hist.match.slice(-20).concat(S.hist.pattern.slice(-10));$('vAcc').textContent=hm.length?Math.round(hm.filter(Boolean).length/hm.length*100)+'%':'–';
  const ac7=S.acc.slice(-7).filter(a=>a.c!=null);$('vCents').textContent=ac7.length?Math.round(ac7.reduce((s,a)=>s+a.c,0)/ac7.length):'–';$('vLvl').textContent=S.lvl;
  $('voiceTxt').textContent=S.range?`Comfortable notes ${nm(zone().lo)} to ${nm(zone().hi)} · target ±${tol()} cents`:'Take the range test to get started.';
+ {const p=S.phase,f=S.set.mins/10,L=[['Warm-up','~2 min: loosen up, slow breaths, lip trills and humming.'],['Pitch match',`${Math.round((p===1?10:6)*f)} notes: hear a note, sing it back, get your line into the pink band.`]];if(p>=2)L.push(['Patterns',`${Math.round((p===2?6:4)*f)} short tunes like do-re-mi, sung back note by note.`]);L.push(['Steady note','Hold one note flat for a few seconds.']);if(p>=3)L.push(['Your song','One run-through of your open mic song, recorded if you can.']);if(p>=4)L.push(['Stage step','Practise your pre-show routine.']);$('todayList').innerHTML=L.map(([a,b])=>`<li><b>${a}.</b> ${esc(b)}</li>`).join('')}
  const pp=phaseProgress();$('nextTxt').innerHTML=S.phase<4?`<b>Phase ${S.phase+1}: ${PHASES[S.phase].n}</b><div class="prog"><i style="width:${pp.frac*100}%"></i></div><p class="note">${esc(pp.txt)}</p>`:`<b>Stage ladder</b><div class="prog"><i style="width:${pp.frac*100}%"></i></div><p class="note">${esc(pp.txt)}. Tick steps in the Song tab.</p>`;
  // song
  if(document.activeElement!==$('songName'))$('songName').value=S.song.name;
@@ -423,9 +429,21 @@ function buildItems(){const f=S.set.mins/10,p=S.phase,it=[];
  return it}
 async function ensureMic(){try{await Mic.start();return true}catch(e){alertBox(e&&e.name==='NotAllowedError'?'The microphone is blocked. Allow it in your browser settings (the lock icon by the address), then try again.':(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!/^((?!CriOS|FxiOS|EdgiOS).)*Safari/.test(navigator.userAgent)?'This browser can’t reach the microphone. On iPhones with iOS older than 14.3, only Safari can: open this page in Safari, or update iOS.':'This browser can’t use the microphone here. Try Safari or Chrome, on the https:// link.'));return false}}
 function alertBox(msg){showScreen('sum');$('sumBody').innerHTML=`<h2>Microphone needed</h2><p>${esc(msg)}</p>`}
-async function startSession(){ac();if(!await ensureMic())return;Sess={items:buildItems(),i:0,xp:0,hits:0,tries:0,cents:[],pat:[0,0]};showScreen('sess');$('sXp').textContent='0';runItem()}
+async function startSession(){ac();if(!await ensureMic())return;Sess={intro:{},items:buildItems(),i:0,xp:0,hits:0,tries:0,cents:[],pat:[0,0]};showScreen('sess');$('sXp').textContent='0';runItem()}
+const INTRO={
+ warm:{t:'Warm-up',why:'Gets your voice moving gently so the rest feels easy.',steps:['Follow each prompt. A timer counts down.','For the humming parts, the line just shows your voice moving. There is no target.','Tap Next to move on early. Keep everything quiet and easy.']},
+ match:{t:'Pitch match',why:'The core skill: getting your voice to land on the note your ear hears.',steps:['<b>Listen.</b> The app plays a note.','<b>Your turn.</b> Sing “ah” on that note.','<b>Watch your line.</b> The pink band is the note. Green means you are on it. Orange means follow the arrow: sing higher or lower.','<b>Hold it</b> in the band for about a second. That is a match.'],lane:1},
+ pattern:{t:'Patterns',why:'Melodies move from note to note. This trains short steps, like do-re-mi.',steps:['<b>Listen</b> to the little tune, 2 to 5 notes.','<b>Sing it back one note at a time.</b> The circles show the tune’s shape and light up as you land each note.','Once you land a note, the pink band moves to the next one. Tap “Hear it again” any time.'],lane:1},
+ hold:{t:'Steady note',why:'Holding a note without wobbling is what makes singing sound confident.',steps:['<b>Listen</b> to the note.','Take a breath, then sing “ah” and <b>keep your line flat</b> inside the pink band.','The ring fills while you stay on the note.'],lane:1},
+ song:{t:'Your song',why:'Practise the real thing: the song you will sing at the open mic.',steps:['Sing the whole song once, with your backing track.','Record it if you can, then listen back.','Tick what went well. Be kind: this is about progress.']},
+ stage:{t:'Stage step',why:'Practise the routine you will use on the night, so it is automatic.',steps:['Follow the four steps on screen.','Do this week’s stage ladder step in real life, then tick it in the Song tab.']}};
+function intro(k,go){const I=INTRO[k];S.seen=S.seen||{};if(!I||(S.seen[k]||0)>=3||Sess.intro[k]){go();return}Sess.intro[k]=1;S.seen[k]=(S.seen[k]||0)+1;save();
+ head('How this part works',I.t,I.why);$('laneBox').hidden=true;$('legend').hidden=true;
+ $('sExtra').innerHTML=`<div class="intro"><ol>${I.steps.map(x=>`<li>${x}</li>`).join('')}</ol></div>`;stat('');btns([['Start','introgo','primary']]);Sess.introgo=()=>{$('sExtra').innerHTML='';go()}}
 function runItem(){clearAll();const it=Sess.items[Sess.i];$('sTrack').style.width=(Sess.i/Sess.items.length*100)+'%';if(!it)return finish();
- $('sExtra').innerHTML='';$('sBtns').innerHTML='';$('sStatus').className='status';$('sStatus').innerHTML='';$('laneBox').hidden=false;setTarget(null);
+ const reset=()=>{$('sExtra').innerHTML='';$('sBtns').innerHTML='';$('sStatus').className='status';$('sStatus').innerHTML='';$('laneBox').hidden=false;$('legend').hidden=!(INTRO[it.k]||{}).lane;setTarget(null)};reset();
+ intro(it.k,()=>{reset();run(it)})}
+function run(it){
  ({warm:runWarm,match:runNotes,pattern:runNotes,hold:runHold,song:runSong,stage:runStage})[it.k](it)}
 function next(){clearAll();Sess.i++;runItem()}
 function btns(list){$('sBtns').innerHTML=list.map(([l,a,cls])=>`<button class="btn ${cls||'ghost'} small" data-act="${a}">${esc(l)}</button>`).join('')}
@@ -456,9 +474,9 @@ function runNotes(it){
  if(!single){const mn=Math.min(...notes),mx=Math.max(...notes),w=notes.length*34+10;$('sExtra').innerHTML=`<div class="contour"><svg viewBox="0 0 ${w} 60">${notes.map((m,i)=>`<circle id="cd${i}" cx="${22+i*34}" cy="${50-(mx===mn?20:(m-mn)/(mx-mn)*40)}" r="9" fill="none" stroke="currentColor" stroke-width="2.5" style="color:var(--soft)"/>`).join('')}</svg></div>`}
  setTarget(notes[0]);let idx=-1,lock=0,lockC=[],t0=0,res=[],octHint=false,started=false;
  const need=single?(S.lvl<=3?700:900):(S.lvl<=4?450:600),timeout=single?6000:4000;
- const listen=()=>{Mic.onFrame=null;idx=-1;stat('<small>Listening to the note…</small>');const len=Syn.seq(notes,d);later(go,len*1000+(S.set.guide?100:350))};
+ const listen=()=>{Mic.onFrame=null;idx=-1;$('sSub').textContent=single?'Just listen. The app is playing the note.':'Just listen. The app is playing the little tune.';stat('<small>Listening…</small>');const len=Syn.seq(notes,d);later(go,len*1000+(S.set.guide?100:350))};
  const go=()=>{idx=Math.max(0,res.length);begin()};
- const begin=()=>{if(idx>=notes.length)return done();setTarget(notes[idx]);Syn.hold(notes[idx]);lock=0;lockC=[];t0=now();started=false;$('sTitle').textContent=single?'Your turn: sing it':`Your turn: note ${idx+1} of ${notes.length}`;stat('Sing…');mark(idx,'cur');Mic.onFrame=frame};
+ const begin=()=>{if(idx>=notes.length)return done();setTarget(notes[idx]);Syn.hold(notes[idx]);lock=0;lockC=[];t0=now();started=false;$('sTitle').textContent=single?'Your turn: sing it':`Your turn: note ${idx+1} of ${notes.length}`;$('sSub').textContent='Sing “ah”. Move your voice until your line is in the pink band, then hold it.';stat('Sing…');mark(idx,'cur');Mic.onFrame=frame};
  const frame=(m,dt,t)=>{if(m==null){lock=Math.max(0,lock-dt*.5);if(t-t0>timeout)fin(false);return}
   started=true;const c=(m-notes[idx])*100,ac_=Math.abs(c),T=tol();
   const oc=c-1200*Math.round(c/1200);if(Math.round(c/1200)!==0&&Math.abs(oc)<T){octHint=true}
@@ -480,7 +498,7 @@ function runNotes(it){
 function runHold(it){const m=pickNote(),need=S.lvl<=3?3000:S.lvl<=6?4000:5000;let lock=0,cs=[],t0=0;
  head(`Steady note · ${countOf('hold')}`,'Listen…',`Then hold it on “ah” for ${need/1000} seconds. Keep the line flat.`);setTarget(m);
  $('sExtra').innerHTML=`<svg class="ring" width="70" height="70" viewBox="0 0 70 70"><circle cx="35" cy="35" r="30" fill="none" stroke="var(--line)" stroke-width="7"/><circle id="rg" cx="35" cy="35" r="30" fill="none" stroke="var(--ok)" stroke-width="7" stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="188.5" transform="rotate(-90 35 35)"/></svg>`;
- const go=()=>{$('sTitle').textContent='Hold it steady';Syn.hold(m);t0=now();stat('Sing…');Mic.onFrame=(v,dt,t)=>{if(v!=null){const c=(v-m)*100;if(Math.abs(c)<=tol()){lock+=dt;cs.push(c);stat('Steady…','ok')}else{stat(c<0?'A bit higher ↑':'A bit lower ↓','warn')}}
+ const go=()=>{$('sTitle').textContent='Hold it steady';$('sSub').textContent='Sing “ah” and keep your line flat in the pink band until the ring fills.';Syn.hold(m);t0=now();stat('Sing…');Mic.onFrame=(v,dt,t)=>{if(v!=null){const c=(v-m)*100;if(Math.abs(c)<=tol()){lock+=dt;cs.push(c);stat('Steady…','ok')}else{stat(c<0?'A bit higher ↑':'A bit lower ↓','warn')}}
   const rg=$('rg');if(rg)rg.setAttribute('stroke-dashoffset',188.5*(1-Math.min(1,lock/need)));
   if(lock>=need)fin(true);else if(t-t0>need+9000)fin(false)}};
  const fin=ok=>{Mic.onFrame=null;Syn.stopHold();Sess.tries++;let sd=null;if(cs.length>5){const mu=cs.reduce((a,b)=>a+b,0)/cs.length;sd=Math.sqrt(cs.reduce((a,b)=>a+(b-mu)**2,0)/cs.length)}
@@ -532,7 +550,7 @@ const Rec={mr:null,chunks:[],url:null,el:null,t0:0,iv:null,
 function renderRec(){if(Rec.el!=='recBox'||!$('sessRec'))Rec.mount('recBox')}
 
 /* ---------- range test ---------- */
-function rangeTest(){ac();showScreen('sess');Sess=null;$('sTrack').style.width='0%';$('sXp').textContent=S.xp;setTarget(null);$('laneBox').hidden=false;$('sExtra').innerHTML='';
+function rangeTest(){ac();showScreen('sess');$('legend').hidden=true;Sess=null;$('sTrack').style.width='0%';$('sXp').textContent=S.xp;setTarget(null);$('laneBox').hidden=false;$('sExtra').innerHTML='';
  const R={sp:null,lo:null,hi:null};let j=0;
  const steps=[
   {t:'Your speaking note',d:'Sing a relaxed “ah” at the pitch you talk at, and hold it for about 3 seconds.',run(){const v=[];let ms=0;Mic.onFrame=(m,dt)=>{if(m!=null){v.push(m);ms+=dt}stat(v.length?`Got it… ${Math.min(100,Math.round(ms/2500*100))}%`:'Sing “ah”…',v.length?'ok':'');if(ms>=2500){R.sp=median(v);nx()}}}},
@@ -555,7 +573,7 @@ function renderKey(){const b=$('keyBox');if(!b)return;const s=S.song;if(s.lo==nu
  if(span>zh-zl)msg=`This song spans ${span} semitones and your easy range is ${zh-zl} right now. Pick a song with a smaller range, or come back after a few weeks of practice.`;
  else{const a=zl-s.lo,bb=zh-s.hi,sh=a>0?a:bb<0?bb:0;msg=sh===0?'It fits your range. Sing it in the original key (or the way you sang it just now).':`Move the key ${sh>0?'up':'down'} ${Math.abs(sh)} semitone${Math.abs(sh)>1?'s':''} (${sh>0?'+':'−'}${Math.abs(sh)} in a karaoke or backing-track app).`}
  b.innerHTML=`<p>Song notes you sang: <b>${nm(s.lo)}</b> to <b>${nm(s.hi)}</b>. Your range: ${nm(r.lo)} to ${nm(r.hi)}.</p><div class="banner" style="margin:8px 0">${esc(msg)}</div>`}
-async function keyCheck(){ac();if(!S.range){rangeTest();return}if(!await ensureMic())return;showScreen('sess');setTarget(null);$('laneBox').hidden=false;const got={};let j=0;
+async function keyCheck(){ac();if(!S.range){rangeTest();return}if(!await ensureMic())return;showScreen('sess');setTarget(null);$('laneBox').hidden=false;$('legend').hidden=true;const got={};let j=0;
  const steps=[['lo','Lowest note of your song','Sing the lowest note of the song and hold it for 2 seconds.'],['hi','Highest note of your song','Now sing the highest note of the song and hold it for 2 seconds. Don’t push.']];
  const run=()=>{clearAll();$('sExtra').innerHTML='';if(j>=2){S.song.lo=Math.round(Math.min(got.lo,got.hi));S.song.hi=Math.round(Math.max(got.lo,got.hi));save();Sess=null;showScreen('app');setTab('song');return}
   const[k,t,d]=steps[j];head(`Key check · ${j+1} of 2`,t,d);$('sTrack').style.width=(j/2*100)+'%';stat('Sing…');const v=[];let ms=0;
