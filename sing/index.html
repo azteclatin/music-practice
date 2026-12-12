@@ -9,14 +9,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121016);--ink:light-dark(#18151d,#eeebf2);--soft:light-dark(#625b6d,#aaa3b6);--panel:light-dark(#f4f1f6,#1e1a24);--line:light-dark(#ddd7e2,#352f3d);--band:#17131f;--acc:light-dark(#c2255c,#ff7aa8);--accink:light-dark(#fff,#2a0614);--ok:light-dark(#178a4a,#4ade80);--warn:light-dark(#c25e00,#ffb35c);--hot:#ffcf33}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;--band:#17131f;--hot:#ffcf33;--bg:#ffffff;--ink:#18151d;--soft:#625b6d;--panel:#f4f1f6;--line:#ddd7e2;--acc:#c2255c;--accink:#fff;--ok:#178a4a;--warn:#c25e00}
+@media(prefers-color-scheme:dark){:root{--bg:#121016;--ink:#eeebf2;--soft:#aaa3b6;--panel:#1e1a24;--line:#352f3d;--acc:#ff7aa8;--accink:#2a0614;--ok:#4ade80;--warn:#ffb35c}}
+:root[data-theme=light]{color-scheme:light;--bg:#ffffff;--ink:#18151d;--soft:#625b6d;--panel:#f4f1f6;--line:#ddd7e2;--acc:#c2255c;--accink:#fff;--ok:#178a4a;--warn:#c25e00}:root[data-theme=dark]{color-scheme:dark;--bg:#121016;--ink:#eeebf2;--soft:#aaa3b6;--panel:#1e1a24;--line:#352f3d;--acc:#ff7aa8;--accink:#2a0614;--ok:#4ade80;--warn:#ffb35c}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 body.focus{padding-bottom:0}
 h1,h2,h3{line-height:1.1;margin:0}
-h1{font-size:clamp(28px,7vw,42px);font-weight:800}
-h2{font-size:clamp(22px,5.5vw,30px);font-weight:800}
+h1{font-size:32px;font-size:clamp(28px,7vw,42px);font-weight:800}
+h2{font-size:26px;font-size:clamp(22px,5.5vw,30px);font-weight:800}
 h3{font-size:19px;font-weight:700;margin-bottom:6px}
 p{margin:.4em 0}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
@@ -52,7 +53,7 @@ main.tab .wrap>*+*{margin-top:14px}
 .big3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
 .big3 div{background:var(--panel);border-radius:16px;padding:12px 8px;text-align:center}
 .card .big3 div{background:var(--bg)}
-.big3 b{display:block;font-size:clamp(22px,6.5vw,32px);font-weight:800;line-height:1.1}
+.big3 b{display:block;font-size:26px;font-size:clamp(22px,6.5vw,32px);font-weight:800;line-height:1.1}
 .big3 span{font-size:13px;color:var(--soft)}
 .bars{display:flex;align-items:flex-end;gap:6px;height:90px;margin-top:10px}
 .bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;font-size:12px;color:var(--soft)}
@@ -81,7 +82,7 @@ label.set:first-of-type{border-top:0}
 .phase.done .num{background:var(--ok);color:#fff;box-shadow:none}
 .phase h3{margin:0}
 .banner{background:var(--acc);color:var(--accink);border-radius:16px;padding:14px 16px;font-weight:700;margin:12px 0}
-nav.bot{position:fixed;inset:auto 0 0 0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:10}
+nav.bot{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:10}
 nav.bot button{min-height:62px;font-size:14px;font-weight:600;color:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 nav.bot button svg{width:24px;height:24px}
 nav.bot button[aria-current=true]{color:var(--acc)}
@@ -94,7 +95,7 @@ nav.bot button[aria-current=true]{color:var(--acc)}
 .track i{display:block;height:100%;background:var(--acc);width:0;transition:width .4s}
 .sbody{flex:1;display:flex;flex-direction:column;padding-top:14px;padding-bottom:20px}
 .block{font-size:14px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--acc)}
-.stitle{font-size:clamp(22px,6vw,30px);font-weight:800;line-height:1.15;margin:4px 0 4px}
+.stitle{font-size:25px;font-size:clamp(22px,6vw,30px);font-weight:800;line-height:1.15;margin:4px 0 4px}
 .lanebox{position:relative;background:#17131f;border-radius:20px;margin:12px 0 8px;overflow:hidden}
 canvas#lane{display:block;width:100%;height:min(38vh,280px)}
 .lanebox .tgt{position:absolute;left:12px;top:10px;color:#fff;font-weight:700;font-size:15px;background:rgb(255 255 255 / .1);padding:3px 10px;border-radius:999px}
@@ -333,7 +334,7 @@ const Mic={on:false,an:null,buf:null,ds:null,stream:null,noise:.0003,mute:0,trac
  async rebuild(){try{if(AC)AC.close()}catch(e){}AC=null;const c=ac();try{this.stream.getTracks().forEach(t=>t.stop())}catch(e){}this.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});if(c.state==='suspended')await c.resume();this.wire(c)},
  gate(){return Math.max(GATES[S.set.sens-1]||.008,this.noise*2.5)},
  frame(){const t=now(),dt=Math.min(100,t-this.lastT);this.lastT=t;if(AC.state==='suspended')AC.resume();
-  const b=this.buf;this.an.getFloatTimeDomainData(b);let e=0;for(let i=0;i<b.length;i++)e+=b[i]*b[i];const rms=Math.sqrt(e/b.length);this.rms=rms;
+  const b=this.buf;if(this.an.getFloatTimeDomainData)this.an.getFloatTimeDomainData(b);else{const u=this.u8||(this.u8=new Uint8Array(2048));this.an.getByteTimeDomainData(u);for(let i=0;i<2048;i++)b[i]=(u[i]-128)/128}let e=0;for(let i=0;i<b.length;i++)e+=b[i]*b[i];const rms=Math.sqrt(e/b.length);this.rms=rms;
   const g=this.gate();let m=null;
   if(t<this.mute){this.med=[]}
   else if(rms<g){this.noise=this.noise*.98+rms*.02;this.med=[]}
@@ -420,7 +421,7 @@ function buildItems(){const f=S.set.mins/10,p=S.phase,it=[];
  for(let i=0;i<nh;i++)it.push({k:'hold'});
  if(p>=3)it.push({k:'song'});if(p>=4)it.push({k:'stage'});
  return it}
-async function ensureMic(){try{await Mic.start();return true}catch(e){alertBox(e&&e.name==='NotAllowedError'?'The microphone is blocked. Allow it in your browser settings (the lock icon by the address), then try again.':'This browser can’t use the microphone here. Try Chrome or Safari, on the https:// link.');return false}}
+async function ensureMic(){try{await Mic.start();return true}catch(e){alertBox(e&&e.name==='NotAllowedError'?'The microphone is blocked. Allow it in your browser settings (the lock icon by the address), then try again.':(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!/^((?!CriOS|FxiOS|EdgiOS).)*Safari/.test(navigator.userAgent)?'On this iPhone, only Safari can use the microphone. Open this page in Safari: tap the share button and choose “Open in Safari”, or copy the link into Safari.':'This browser can’t use the microphone here. Try Safari or Chrome, on the https:// link.'));return false}}
 function alertBox(msg){showScreen('sum');$('sumBody').innerHTML=`<h2>Microphone needed</h2><p>${esc(msg)}</p>`}
 async function startSession(){ac();if(!await ensureMic())return;Sess={items:buildItems(),i:0,xp:0,hits:0,tries:0,cents:[],pat:[0,0]};showScreen('sess');$('sXp').textContent='0';runItem()}
 function runItem(){clearAll();const it=Sess.items[Sess.i];$('sTrack').style.width=(Sess.i/Sess.items.length*100)+'%';if(!it)return finish();
@@ -542,7 +543,7 @@ function rangeTest(){ac();showScreen('sess');Sess=null;$('sTrack').style.width='
  function nx(){clearAll();j++;show()}
  function show(){$('sExtra').innerHTML='';stat('');
   if(j<steps.length){const s=steps[j];head(`Range test · ${j+1} of 3`,s.t,s.d);$('sTrack').style.width=(j/3*100)+'%';btns(j?[['Done','rnext']]:[]);Sess={rnext:nx};s.run();return}
-  let sp=R.sp??52,lo=Math.round(R.lo??sp-5),hi=Math.round(R.hi??sp+7);sp=Math.round(sp);if(lo>sp)lo=sp-3;if(hi<sp)hi=sp+5;if(hi-lo<10){lo=Math.min(lo,sp-4);hi=Math.max(hi,sp+6)}
+  let sp=R.sp!=null?R.sp:52,lo=Math.round(R.lo!=null?R.lo:sp-5),hi=Math.round(R.hi!=null?R.hi:sp+7);sp=Math.round(sp);if(lo>sp)lo=sp-3;if(hi<sp)hi=sp+5;if(hi-lo<10){lo=Math.min(lo,sp-4);hi=Math.max(hi,sp+6)}
   S.range={lo,hi,sp};save();$('sTrack').style.width='100%';const z=zone();
   head('Range test','Your voice',`Measured from ${nm(lo)} to ${nm(hi)}, ${hi-lo} semitones. Practice notes will sit between ${nm(z.lo)} and ${nm(z.hi)}, the easy middle. It grows as you practise; redo this test every few weeks in Settings.`);
   $('laneBox').hidden=true;stat('');btns([['Start practising','rgo','primary'],['Try again','range']]);Sess={rgo:()=>{Sess=null;startSession()}}}
