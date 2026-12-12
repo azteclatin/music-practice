@@ -9,14 +9,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121016);--ink:light-dark(#18151d,#eeebf2);--soft:light-dark(#625b6d,#aaa3b6);--panel:light-dark(#f4f1f6,#1e1a24);--line:light-dark(#ddd7e2,#352f3d);--band:#17131f;--acc:light-dark(#c2255c,#ff7aa8);--accink:light-dark(#fff,#2a0614);--ok:light-dark(#178a4a,#4ade80);--warn:light-dark(#c25e00,#ffb35c);--hot:#ffcf33}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;--band:#17131f;--hot:#ffcf33;--bg:#ffffff;--ink:#18151d;--soft:#625b6d;--panel:#f4f1f6;--line:#ddd7e2;--acc:#c2255c;--accink:#fff;--ok:#178a4a;--warn:#c25e00}
+@media(prefers-color-scheme:dark){:root{--bg:#121016;--ink:#eeebf2;--soft:#aaa3b6;--panel:#1e1a24;--line:#352f3d;--acc:#ff7aa8;--accink:#2a0614;--ok:#4ade80;--warn:#ffb35c}}
+:root[data-theme=light]{color-scheme:light;--bg:#ffffff;--ink:#18151d;--soft:#625b6d;--panel:#f4f1f6;--line:#ddd7e2;--acc:#c2255c;--accink:#fff;--ok:#178a4a;--warn:#c25e00}:root[data-theme=dark]{color-scheme:dark;--bg:#121016;--ink:#eeebf2;--soft:#aaa3b6;--panel:#1e1a24;--line:#352f3d;--acc:#ff7aa8;--accink:#2a0614;--ok:#4ade80;--warn:#ffb35c}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 body.focus{padding-bottom:0}
 h1,h2,h3{line-height:1.1;margin:0}
-h1{font-size:clamp(28px,7vw,42px);font-weight:800}
-h2{font-size:clamp(22px,5.5vw,30px);font-weight:800}
+h1{font-size:32px;font-size:clamp(28px,7vw,42px);font-weight:800}
+h2{font-size:26px;font-size:clamp(22px,5.5vw,30px);font-weight:800}
 h3{font-size:19px;font-weight:700;margin-bottom:6px}
 p{margin:.4em 0}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
@@ -52,7 +53,7 @@ main.tab .wrap>*+*{margin-top:14px}
 .big3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
 .big3 div{background:var(--panel);border-radius:16px;padding:12px 8px;text-align:center}
 .card .big3 div{background:var(--bg)}
-.big3 b{display:block;font-size:clamp(22px,6.5vw,32px);font-weight:800;line-height:1.1}
+.big3 b{display:block;font-size:26px;font-size:clamp(22px,6.5vw,32px);font-weight:800;line-height:1.1}
 .big3 span{font-size:13px;color:var(--soft)}
 .bars{display:flex;align-items:flex-end;gap:6px;height:90px;margin-top:10px}
 .bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;font-size:12px;color:var(--soft)}
@@ -81,7 +82,7 @@ label.set:first-of-type{border-top:0}
 .phase.done .num{background:var(--ok);color:#fff;box-shadow:none}
 .phase h3{margin:0}
 .banner{background:var(--acc);color:var(--accink);border-radius:16px;padding:14px 16px;font-weight:700;margin:12px 0}
-nav.bot{position:fixed;inset:auto 0 0 0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:10}
+nav.bot{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:10}
 nav.bot button{min-height:62px;font-size:14px;font-weight:600;color:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 nav.bot button svg{width:24px;height:24px}
 nav.bot button[aria-current=true]{color:var(--acc)}
@@ -94,7 +95,7 @@ nav.bot button[aria-current=true]{color:var(--acc)}
 .track i{display:block;height:100%;background:var(--acc);width:0;transition:width .4s}
 .sbody{flex:1;display:flex;flex-direction:column;padding-top:14px;padding-bottom:20px}
 .block{font-size:14px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--acc)}
-.stitle{font-size:clamp(22px,6vw,30px);font-weight:800;line-height:1.15;margin:4px 0 4px}
+.stitle{font-size:25px;font-size:clamp(22px,6vw,30px);font-weight:800;line-height:1.15;margin:4px 0 4px}
 .lanebox{position:relative;background:#17131f;border-radius:20px;margin:12px 0 8px;overflow:hidden}
 canvas#lane{display:block;width:100%;height:min(38vh,280px)}
 .lanebox .tgt{position:absolute;left:12px;top:10px;color:#fff;font-weight:700;font-size:15px;background:rgb(255 255 255 / .1);padding:3px 10px;border-radius:999px}
@@ -112,6 +113,7 @@ canvas#lane{display:block;width:100%;height:min(38vh,280px)}
 .ring{display:block;margin:0 auto}
 .float{position:fixed;font-weight:800;color:var(--hot);pointer-events:none;animation:up 1s ease-out forwards;font-size:22px;z-index:30;text-shadow:0 1px 3px #0008}
 @keyframes up{to{transform:translateY(-50px);opacity:0}}
+.micline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;margin:0 0 8px}.micline .meter{width:90px}.micline .note{flex:1 1 180px;text-align:center}.sens{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border-radius:12px;padding:2px}.sens button{width:40px;height:40px;border-radius:10px;font-size:22px;font-weight:700}.sens b{min-width:1.2em;text-align:center}
 .meter{height:8px;background:var(--line);border-radius:4px;overflow:hidden;width:140px}
 .meter i{display:block;height:100%;background:var(--ok);width:0}
 .meter i.weak{background:var(--warn)}
@@ -244,6 +246,7 @@ canvas#lane{display:block;width:100%;height:min(38vh,280px)}
 <p class="muted" id="sSub"></p>
 <div id="sExtra"></div>
 <div class="lanebox" id="laneBox"><canvas id="lane"></canvas><span class="tgt" id="lTgt" hidden></span><span class="you" id="lYou"></span></div>
+<div class="micline"><span class="meter"><i id="sMeter"></i></span><span id="micTxt" class="note">Mic starting…</span><span class="sens"><button type="button" data-act="sensdn" aria-label="Lower mic sensitivity">−</button><b id="sensV"></b><button type="button" data-act="sensup" aria-label="Raise mic sensitivity">+</button></span><button class="btn small ghost" id="micFix" data-act="micfix" hidden>Fix mic</button></div>
 <div class="status" id="sStatus"></div>
 <div class="sbtns" id="sBtns"></div>
 </div>
@@ -319,26 +322,28 @@ const Syn={play(m,dur=1,when=0,vol=.22){const c=ac(),t=c.currentTime+when+.02,f=
  stopHold(){if(this.drone){this.drone();this.drone=null}},
  ding(ok=true){const c=ac(),t=c.currentTime+.01,o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(ok?880:330,t);if(ok)o.frequency.setValueAtTime(1320,t+.08);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.25);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.3);if(!S.set.guide)Mic.mute=Math.max(Mic.mute,now()+380)}};
 
-const GATES=[.03,.015,.008,.004,.002];
-const Mic={on:false,an:null,buf:null,ds:null,stream:null,noise:.002,mute:0,trace:[],med:[],cur:null,onFrame:null,lastT:0,rms:0,
+const GATES=[.006,.003,.0015,.0008,.0004];
+const Mic={on:false,an:null,buf:null,ds:null,stream:null,noise:.0003,mute:0,trace:[],med:[],cur:null,onFrame:null,lastT:0,rms:0,
  async start(){if(this.on)return;const c=ac();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nomic');
   this.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
   if(c.state==='suspended')await c.resume();
-  const src=c.createMediaStreamSource(this.stream);this.an=c.createAnalyser();this.an.fftSize=2048;this.buf=new Float32Array(2048);this.ds=new Float32Array(1024);
-  const z=c.createGain();z.gain.value=0;src.connect(this.an);this.an.connect(z);z.connect(c.destination);
+  this.wire(c);this.buf=new Float32Array(2048);this.ds=new Float32Array(1024);
   this.on=true;this.lastT=now();const tick=()=>{requestAnimationFrame(tick);this.frame()};tick()},
+ wire(c){const src=c.createMediaStreamSource(this.stream);this.an=c.createAnalyser();this.an.fftSize=2048;const z=c.createGain();z.gain.value=0;src.connect(this.an);this.an.connect(z);z.connect(c.destination);this.silent=0;this.quiet=0;this.noPitch=0},
+ async rebuild(){try{if(AC)AC.close()}catch(e){}AC=null;const c=ac();try{this.stream.getTracks().forEach(t=>t.stop())}catch(e){}this.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});if(c.state==='suspended')await c.resume();this.wire(c)},
  gate(){return Math.max(GATES[S.set.sens-1]||.008,this.noise*2.5)},
  frame(){const t=now(),dt=Math.min(100,t-this.lastT);this.lastT=t;if(AC.state==='suspended')AC.resume();
-  const b=this.buf;this.an.getFloatTimeDomainData(b);let e=0;for(let i=0;i<b.length;i++)e+=b[i]*b[i];const rms=Math.sqrt(e/b.length);this.rms=rms;
+  const b=this.buf;if(this.an.getFloatTimeDomainData)this.an.getFloatTimeDomainData(b);else{const u=this.u8||(this.u8=new Uint8Array(2048));this.an.getByteTimeDomainData(u);for(let i=0;i<2048;i++)b[i]=(u[i]-128)/128}let e=0;for(let i=0;i<b.length;i++)e+=b[i]*b[i];const rms=Math.sqrt(e/b.length);this.rms=rms;
   const g=this.gate();let m=null;
   if(t<this.mute){this.med=[]}
   else if(rms<g){this.noise=this.noise*.98+rms*.02;this.med=[]}
   else{const d=this.ds;for(let i=0;i<1024;i++)d[i]=(b[2*i]+b[2*i+1])*.5;const r=detect(d,AC.sampleRate/2);
    if(r&&r.c>.8&&r.f>65&&r.f<1250){const v=69+12*Math.log2(r.f/440);this.med.push(v);if(this.med.length>3)this.med.shift();
     if(this.med.length>=2){const md=median(this.med);if(Math.abs(v-md)<1)m=v;else if(this.med.length===3)m=md}}else this.med=[]}
+  this.silent=rms<1e-5?this.silent+dt:0;this.quiet=rms<g?this.quiet+dt:0;this.noPitch=rms>=g&&m==null&&t>=this.mute?this.noPitch+dt:m!=null?0:this.noPitch;
   this.cur=m;this.trace.push({t,m});while(this.trace.length&&t-this.trace[0].t>6000)this.trace.shift();
-  meter(rms/g);
+  meter(rms/g);micLine(t);
   if(this.onFrame)this.onFrame(m,dt,t);
   if(!$('sess').hidden)Lane.draw(t)}};
 function detect(b,sr){const N=b.length,maxT=Math.min(Math.floor(sr/62),N>>1),minT=Math.max(2,Math.floor(sr/1300));const ns=new Float32Array(maxT+2);
@@ -347,7 +352,14 @@ function detect(b,sr){const N=b.length,maxT=Math.min(Math.floor(sr/62),N>>1),min
  let t=minT;while(t<maxT&&ns[t]>0)t++;const pk=[];let best=0;
  for(;t<=maxT;t++){if(ns[t]>0&&ns[t]>=ns[t-1]&&ns[t]>ns[t+1]){pk.push(t);if(ns[t]>best)best=ns[t]}}
  if(!pk.length)return null;const p=pk.find(x=>ns[x]>=.88*best);const a=ns[p-1],c=ns[p],d=ns[p+1],den=a-2*c+d,sh=den?(a-d)/(2*den):0;return{f:sr/(p+sh),c}}
-function meter(v){const w=Math.max(0,Math.min(1,Math.log10(1+9*Math.min(v,4)/4)));const el=$('setMeter');if(el){el.style.width=(w*100)+'%';el.classList.toggle('weak',v<1)}}
+function meter(v){const w=Math.max(0,Math.min(1,Math.log10(1+9*Math.min(v,4)/4)));for(const id of['setMeter','sMeter']){const el=$(id);if(el){el.style.width=(w*100)+'%';el.classList.toggle('weak',v<1)}}}
+let mlT=0;function micLine(t){if($('sess').hidden||t-mlT<250)return;mlT=t;const el=$('micTxt');if(!el)return;let s,fix=false;
+ if(t<Mic.mute)s='Playing the note…';
+ else if(Mic.silent>2000){s='No sound is reaching the app. Check the browser is using the right microphone, then tap Fix mic.';fix=true}
+ else if(Mic.quiet>2500)s='Too quiet for me: sing a little louder, move closer, or tap + to raise sensitivity.';
+ else if(Mic.noPitch>1500)s='I hear sound but not a clear note. Sing one steady “ah”.';
+ else if(Mic.cur!=null)s='Hearing you: '+nm(Mic.cur);else s='Mic on, listening…';
+ el.textContent=s;$('micFix').hidden=!fix;$('sensV').textContent=S.set.sens}
 
 /* ---------- pitch lane ---------- */
 const Lane={target:null,tol:50,center:57,hits:[],
@@ -409,7 +421,7 @@ function buildItems(){const f=S.set.mins/10,p=S.phase,it=[];
  for(let i=0;i<nh;i++)it.push({k:'hold'});
  if(p>=3)it.push({k:'song'});if(p>=4)it.push({k:'stage'});
  return it}
-async function ensureMic(){try{await Mic.start();return true}catch(e){alertBox(e&&e.name==='NotAllowedError'?'The microphone is blocked. Allow it in your browser settings (the lock icon by the address), then try again.':'This browser can’t use the microphone here. Try Chrome or Safari, on the https:// link.');return false}}
+async function ensureMic(){try{await Mic.start();return true}catch(e){alertBox(e&&e.name==='NotAllowedError'?'The microphone is blocked. Allow it in your browser settings (the lock icon by the address), then try again.':(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!/^((?!CriOS|FxiOS|EdgiOS).)*Safari/.test(navigator.userAgent)?'This browser can’t reach the microphone. On iPhones with iOS older than 14.3, only Safari can: open this page in Safari, or update iOS.':'This browser can’t use the microphone here. Try Safari or Chrome, on the https:// link.'));return false}}
 function alertBox(msg){showScreen('sum');$('sumBody').innerHTML=`<h2>Microphone needed</h2><p>${esc(msg)}</p>`}
 async function startSession(){ac();if(!await ensureMic())return;Sess={items:buildItems(),i:0,xp:0,hits:0,tries:0,cents:[],pat:[0,0]};showScreen('sess');$('sXp').textContent='0';runItem()}
 function runItem(){clearAll();const it=Sess.items[Sess.i];$('sTrack').style.width=(Sess.i/Sess.items.length*100)+'%';if(!it)return finish();
@@ -523,15 +535,15 @@ function renderRec(){if(Rec.el!=='recBox'||!$('sessRec'))Rec.mount('recBox')}
 function rangeTest(){ac();showScreen('sess');Sess=null;$('sTrack').style.width='0%';$('sXp').textContent=S.xp;setTarget(null);$('laneBox').hidden=false;$('sExtra').innerHTML='';
  const R={sp:null,lo:null,hi:null};let j=0;
  const steps=[
-  {t:'Your speaking note',d:'Sing a relaxed “ah” at the pitch you talk at, and hold it for about 3 seconds.',run(){const v=[];Mic.onFrame=m=>{if(m!=null)v.push(m);stat(v.length?`Got it… ${Math.min(100,Math.round(v.length/150*100))}%`:'Sing “ah”…',v.length?'ok':'');if(v.length>=150){R.sp=median(v);nx()}}}},
+  {t:'Your speaking note',d:'Sing a relaxed “ah” at the pitch you talk at, and hold it for about 3 seconds.',run(){const v=[];let ms=0;Mic.onFrame=(m,dt)=>{if(m!=null){v.push(m);ms+=dt}stat(v.length?`Got it… ${Math.min(100,Math.round(ms/2500*100))}%`:'Sing “ah”…',v.length?'ok':'');if(ms>=2500){R.sp=median(v);nx()}}}},
   {t:'Slide down',d:'From that note, slide down slowly on “ah” to the lowest note that still feels easy. Stop before it gets croaky.',run(){stable(v=>{R.lo=R.lo==null?v:Math.min(R.lo,v);stat('Lowest so far: '+nm(R.lo),'ok')});timer(9)}},
   {t:'Slide up',d:'Now from the middle, slide up to the highest note that feels easy. A light, airy sound is fine. Never strain.',run(){stable(v=>{R.hi=R.hi==null?v:Math.max(R.hi,v);stat('Highest so far: '+nm(R.hi),'ok')});timer(9)}}];
- function stable(cb){const w=[];Mic.onFrame=m=>{if(m==null){w.length=0;return}w.push(m);if(w.length>8)w.shift();if(w.length>=8&&Math.max(...w)-Math.min(...w)<1)cb(median(w))}}
+ function stable(cb){const w=[];Mic.onFrame=m=>{if(m==null){w.length=0;return}w.push(m);if(w.length>6)w.shift();if(w.length>=6&&Math.max(...w)-Math.min(...w)<1.5)cb(median(w))}}
  function timer(s){let l=s;$('sExtra').innerHTML=`<div class="timer" id="tm">${l}</div>`;const t=()=>{l--;const e=$('tm');if(e)e.textContent=Math.max(0,l);if(l<=0)nx();else later(t,1000)};later(t,1000)}
  function nx(){clearAll();j++;show()}
  function show(){$('sExtra').innerHTML='';stat('');
   if(j<steps.length){const s=steps[j];head(`Range test · ${j+1} of 3`,s.t,s.d);$('sTrack').style.width=(j/3*100)+'%';btns(j?[['Done','rnext']]:[]);Sess={rnext:nx};s.run();return}
-  let sp=R.sp??52,lo=Math.round(R.lo??sp-5),hi=Math.round(R.hi??sp+7);sp=Math.round(sp);if(lo>sp)lo=sp-3;if(hi<sp)hi=sp+5;if(hi-lo<10){lo=Math.min(lo,sp-4);hi=Math.max(hi,sp+6)}
+  let sp=R.sp!=null?R.sp:52,lo=Math.round(R.lo!=null?R.lo:sp-5),hi=Math.round(R.hi!=null?R.hi:sp+7);sp=Math.round(sp);if(lo>sp)lo=sp-3;if(hi<sp)hi=sp+5;if(hi-lo<10){lo=Math.min(lo,sp-4);hi=Math.max(hi,sp+6)}
   S.range={lo,hi,sp};save();$('sTrack').style.width='100%';const z=zone();
   head('Range test','Your voice',`Measured from ${nm(lo)} to ${nm(hi)}, ${hi-lo} semitones. Practice notes will sit between ${nm(z.lo)} and ${nm(z.hi)}, the easy middle. It grows as you practise; redo this test every few weeks in Settings.`);
   $('laneBox').hidden=true;stat('');btns([['Start practising','rgo','primary'],['Try again','range']]);Sess={rgo:()=>{Sess=null;startSession()}}}
@@ -546,8 +558,8 @@ function renderKey(){const b=$('keyBox');if(!b)return;const s=S.song;if(s.lo==nu
 async function keyCheck(){ac();if(!S.range){rangeTest();return}if(!await ensureMic())return;showScreen('sess');setTarget(null);$('laneBox').hidden=false;const got={};let j=0;
  const steps=[['lo','Lowest note of your song','Sing the lowest note of the song and hold it for 2 seconds.'],['hi','Highest note of your song','Now sing the highest note of the song and hold it for 2 seconds. Don’t push.']];
  const run=()=>{clearAll();$('sExtra').innerHTML='';if(j>=2){S.song.lo=Math.round(Math.min(got.lo,got.hi));S.song.hi=Math.round(Math.max(got.lo,got.hi));save();Sess=null;showScreen('app');setTab('song');return}
-  const[k,t,d]=steps[j];head(`Key check · ${j+1} of 2`,t,d);$('sTrack').style.width=(j/2*100)+'%';stat('Sing…');const v=[];
-  Mic.onFrame=m=>{if(m==null)return;v.push(m);stat(`${nm(median(v))} · ${Math.min(100,Math.round(v.length/100*100))}%`,'ok');if(v.length>=100){got[k]=median(v.slice(20));j++;run()}}};
+  const[k,t,d]=steps[j];head(`Key check · ${j+1} of 2`,t,d);$('sTrack').style.width=(j/2*100)+'%';stat('Sing…');const v=[];let ms=0;
+  Mic.onFrame=(m,dt)=>{if(m==null)return;v.push(m);ms+=dt;stat(`${nm(median(v))} · ${Math.min(100,Math.round(ms/1800*100))}%`,'ok');if(ms>=1800){got[k]=median(v.slice(Math.floor(v.length/5)));j++;run()}}};
  btns([['Cancel','home']]);Sess={};run()}
 
 /* ---------- events ---------- */
@@ -555,6 +567,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act],[data
  if(b.dataset.tab){setTab(b.dataset.tab);return}
  if(b.parentElement.classList.contains('seg')){const id=b.parentElement.id,v=b.dataset.v;if(id==='sMins')S.set.mins=+v;if(id==='sTheme'){S.set.theme=v;applyTheme()}save();render();return}
  const a=b.dataset.act;
+ if(a==='sensup'||a==='sensdn'){S.set.sens=clamp(S.set.sens+(a==='sensup'?1:-1),1,5);save();$('sensV').textContent=S.set.sens;return}
+ if(a==='micfix'){Mic.rebuild().catch(()=>{});return}
  if(Sess&&typeof Sess[a]==='function'){Sess[a]();return}
  if(a==='start')startSession();
  else if(a==='range')rangeTest();
