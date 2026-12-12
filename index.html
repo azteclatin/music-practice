@@ -132,6 +132,7 @@ ul.clean li:first-child{border-top:0}
 <p class="note" id="hNote" style="color:#c4c6d1;margin-top:10px"></p>
 </div></div>
 <main class="home"><div class="wrap">
+<div class="card"><h3>Your teacher</h3><div id="teach"></div><label class="set" style="border-top:1px solid var(--line);margin-top:6px">I read real music today (2–3 new pieces from a book) <input type="checkbox" id="realChk"></label><div class="row" style="margin-top:6px"><button class="btn small ghost" data-act="report">Get a deeper review from Claude</button></div></div>
 <div class="grid2">
 <div class="card"><h3>Your practice</h3><div id="wkTxt"></div><div class="bars" id="wkBars"></div><p class="muted" style="margin:14px 0 0">Recent sessions</p><ul class="clean" id="recent" style="font-size:15px"></ul><p class="note">Saved after every line, in this browser. Phone and laptop keep separate progress: use Back up progress in Settings to move it.</p></div>
 <div class="card"><h3>Weekly check</h3><div id="wcTxt" class="muted"></div><div class="bars" id="wcBars"></div><div class="row" style="margin-top:12px"><button class="btn small" data-act="weekly" id="wcBtn">Take the weekly check</button></div></div>
@@ -212,7 +213,7 @@ const newNotes=i=>i===0?STAGES[0].notes:STAGES[i].notes.filter(n=>!STAGES.slice(
 const KEY='sightread.v1';
 const blank=()=>({xp:0,stage:0,streak:0,last:null,first:null,days:{},notes:{},recent:[],sessions:[],weekly:[],seen:[],intro:false,rhythm:{lvl:0,recent:[],seen:false},set:{mins:5,pace:'wait',bpm:40,input:'mic',sens:2,anyOct:false}});
 let S;
-const load=raw=>{const b=blank(),o=Object.assign(b,raw||{});o.rhythm=Object.assign(blank().rhythm,o.rhythm||{});o.set=Object.assign(blank().set,o.set||{});return o};
+const load=raw=>{const b=blank(),o=Object.assign(b,raw||{});o.rhythm=Object.assign(blank().rhythm,o.rhythm||{});if(!o.stageSince)o.stageSince=o.first||null;o.set=Object.assign(blank().set,o.set||{});return o};
 try{S=load(JSON.parse(localStorage.getItem(KEY)||'null'))}catch(e){S=blank()}
 const GATES=[.012,.006,.003,.0015,.0007];
 if(!S.set.v2){S.set.sens={1:2,2:3,3:4}[S.set.sens]||3;S.set.v2=1}
@@ -348,6 +349,7 @@ function renderHome(){
  const td=dayNum(today()),days=[];let tot=0,act=0;
  for(let i=6;i>=0;i--){const k=keyOf(td-i),v=S.days[k];const mn=v?v.ms/60000:0;tot+=mn;if(v)act++;days.push({k,mn,lab:'SMTWTFS'[new Date(...k.split('-').map((x,j)=>j===1?x-1:+x)).getDay()]})}
  const mx=Math.max(5,...days.map(d=>d.mn));
+ $('teach').innerHTML=teacherHTML(false);$('realChk').checked=!!(S.days[today()]&&S.days[today()].real);
  const tv=S.days[today()];
  $('wkTxt').innerHTML=`<b>Today: ${tv?Math.max(1,Math.round(tv.ms/60000)):0} min, ${tv?tv.n:0} notes.</b> This week: ${Math.round(tot)||(act?1:0)} min over ${act} day${act===1?'':'s'}.`;
  const rs=S.sessions.slice(-5).reverse();
@@ -416,6 +418,7 @@ async function startSession(kind){
  if(S.set.input==='mic'){try{await Mic.start()}catch(e){S.set.input='tap';save();G0note='The microphone is not available on this page, so tap the keys below. Open the mic version of the app to play on your piano.'}}
  Mic.listener=onNote;
  G={sid:Date.now(),lc:Date.now(),ci:0,cx:0,lv0:lvl(),kind,mode:'notes',rl:0,rres:[],t0:Date.now(),end:Date.now()+S.set.mins*60000-(rhythmOn()&&kind==='daily'?60000:0),res:[],xp:0,combo:0,best:0,lines:0,stage0:S.stage,leveled:[],pause:false};
+ {const gp=S.last?dayNum(today())-dayNum(S.last):0;if(kind==='daily'&&gp>=3)for(const s of Object.values(S.notes))s.b=Math.max(0,s.b-(gp>=7?2:1))}
  lockWake();show('play');
  $('pKb').hidden=S.set.input!=='tap';$('pHeard').hidden=S.set.input==='tap';
  $('pXp').textContent=0;$('pCombo').textContent='';
@@ -467,7 +470,7 @@ function startBeat(){
   $('pFb').textContent='';G.beatOn=true;G.noteT=now();
   G.beat=setInterval(()=>{if(!G||G.pause)return;const L=G.line,cur=L.notes[L.idx];if(!cur)return;if(cur.state==='todo'){cur.state='miss';G.res.push({n:cur.n,ok:false,ms:null});rec(cur.n,false,null);G.combo=0;setCombo();$('pFb').className='fb bad';$('pFb').innerHTML=`Missed: that was ${esc(cur.n)}<small>${esc(posName(cur.n,cur.st))}</small>`}advance()},ms)};
  G.beatT=setTimeout(step,ms)}
-function rec(n,ok,ms){const s=NS(n);s.s++;if(ok){s.f++;if(ms!=null&&ms<2500)s.b=Math.min(4,s.b+1)}else s.b=0;if(ms!=null){s.t+=ms;s.k++}
+function rec(n,ok,ms){const s=NS(n);s.s++;(s.h||(s.h=[])).push(ok?1:0);if(s.h.length>20)s.h.shift();if(ok){s.f++;if(ms!=null&&ms<2500)s.b=Math.min(4,s.b+1)}else s.b=0;if(ms!=null){s.t+=ms;s.k++}
  if(G.kind==='daily'&&!G.line.review){S.recent.push({ok,ms});if(S.recent.length>40)S.recent.shift()}}
 function floatXP(t){const el=document.createElement('div');el.className='float';el.textContent=t;const r=$('pStaff').getBoundingClientRect();el.style.left=(r.left+r.width/2-20)+'px';el.style.top=(r.top+10)+'px';document.body.appendChild(el);setTimeout(()=>el.remove(),950)}
 function setCombo(){$('pCombo').textContent=G.combo>=3?G.combo+' in a row':'';$('pXp').textContent=G.xp}
@@ -482,7 +485,7 @@ function onNote(m,src){
   let x=first?10+(ms<1500?5:0):3;if(first){G.combo++;G.best=Math.max(G.best,G.combo);x+=Math.min(G.combo,10)>=5?3:0}else G.combo=0;
   G.xp+=x;setCombo();floatXP('+'+x);fb.className='fb';fb.innerHTML=first?(ms<1500?'Quick!':'Yes, '+esc(cur.n)):'Got it';G.ghost=null;
   if(S.set.pace==='beat')renderBoard();else advance();
- }else{cur.tries++;G.combo=0;setCombo();if(G.kind!=='weekly'&&cur.tries>=2)cur.hint=true;G.ghost=inf;fb.className='fb bad';
+ }else{if(G.kind==='daily'){const c=S.conf||(S.conf={}),o=c[cur.n]||(c[cur.n]={});o[inf.name]=(o[inf.name]||0)+1}cur.tries++;G.combo=0;setCombo();if(G.kind!=='weekly'&&cur.tries>=2)cur.hint=true;G.ghost=inf;fb.className='fb bad';
   fb.innerHTML=`You played ${esc(inf.name)}<small>${G.kind==='weekly'?'Try again':cur.tries>=2?'Hint: it is '+esc(cur.n[0])+', on '+esc(posName(cur.n,cur.st)):'Look again: find the nearest landmark and count steps'}</small>`;
   renderBoard();clearTimeout(G.gt);G.gt=setTimeout(()=>{if(G){G.ghost=null;renderBoard()}},1400)}
 }
@@ -491,7 +494,7 @@ function advance(){const L=G.line;L.idx++;G.noteT=now();G.ghost=null;renderBoard
  if(L.idx>=L.notes.length||(G.kind==='weekly'&&G.res.length>=20)){clearInterval(G.beat);G.beatOn=false;lineDone()}}
 function lineDone(){
  if(S.set.pace==='beat'){const r=G.line.notes,a=r.filter(x=>x.state==='ok').length/r.length;if(a>=.9)S.set.bpm=Math.min(120,S.set.bpm+4);else if(a<.6)S.set.bpm=Math.max(20,S.set.bpm-4)}
- if(G.kind==='daily'&&S.stage<STAGES.length-1){const r=S.recent.slice(-24);if(r.length>=24){const acc=r.filter(x=>x.ok).length/24,md=median(r.filter(x=>x.ok&&x.ms!=null).map(x=>x.ms));if(acc>=.9&&(S.set.pace==='beat'||(md!=null&&md<=3000))){S.stage++;S.recent=[];S.seen.push(S.stage);G.leveled.push(S.stage);G.xp+=50;setCombo();save();setTimeout(()=>{if(G){newCard(S.stage,true)}},500);setTimeout(nextLine,550);return}}}
+ if(G.kind==='daily'&&S.stage<STAGES.length-1){const r=S.recent.slice(-24);if(r.length>=24){const acc=r.filter(x=>x.ok).length/24,md=median(r.filter(x=>x.ok&&x.ms!=null).map(x=>x.ms));if(acc>=.9&&(S.set.pace==='beat'||(md!=null&&md<=3000))){S.stage++;S.stageSince=today();S.recent=[];S.seen.push(S.stage);G.leveled.push(S.stage);G.xp+=50;setCombo();save();setTimeout(()=>{if(G){newCard(S.stage,true)}},500);setTimeout(nextLine,550);return}}}
  commit();setTimeout(nextLine,650)}
 function finish(){
  if(!G)return;const g=G;if(g.res.length||g.rres.length)commit(g);clearInterval(g.beat);clearTimeout(g.beatT);clearInterval(g.timer);(g.rto||[]).forEach(clearTimeout);cancelAnimationFrame(g.raf);G=null;Mic.listener=null;Mic.onOnset=null;overlay('');
@@ -519,6 +522,7 @@ function finish(){
  if(watch.length)h+=`<div class="card" style="margin-top:12px"><h3>Notes to watch</h3><ul class="clean">${watch.map(b=>{const d=P(b.n).d,s2=st.clef==='g'?(d>=28?'t':'b'):(d>=28&&stD==='t'?'t':d<28?'b':stD);return`<li><b>${esc(b.n)}</b> · ${b.ok}/${b.c} first try, ${sec(median(b.t))}<br><span class="muted">${esc(posName(b.n,s2))}</span></li>`}).join('')}</ul><p class="note">These will show up more often next time.</p></div>`;
  else h+=`<p class="muted" style="margin-top:12px">No trouble notes this time.</p>`;
  h+=`<p class="note" style="margin-top:12px">Come back tomorrow to keep your streak.</p>`;
+ h+=`<div class="card" style="margin-top:12px"><h3>Your teacher</h3>${teacherHTML(true)}</div>`;
  $('sumBody').innerHTML=h;show('sum');
 }
 
@@ -579,7 +583,7 @@ function scoreRhythm(){
  Mic.onOnset=null;const R=G.rline,beat=60000/R.bpm,tol=Math.max(120,.2*beat)/beat,on=R.ev.filter(e=>!e.r),used=new Set();let offs=[];
  for(const e of on){let bi=-1,bd=9;G.hits.forEach((h,i)=>{if(used.has(i))return;const d=Math.abs(h-e.t);if(d<=tol&&d<bd){bd=d;bi=i}});if(bi>=0){used.add(bi);e.res='ok';offs.push((G.hits[bi]-e.t)*beat)}else e.res='miss'}
  const ok=on.filter(e=>e.res==='ok').length,extra=G.hits.length-used.size,acc=ok/(on.length+extra);
- G.rres.push(acc);const sr=S.rhythm;sr.recent.push(acc);if(sr.recent.length>6)sr.recent.shift();
+ G.rres.push(acc);const sr=S.rhythm;sr.recent.push(acc);if(sr.recent.length>6)sr.recent.shift();if(offs.length){(sr.off||(sr.off=[])).push(offs.reduce((x,y)=>x+y,0)/offs.length);if(sr.off.length>9)sr.off.shift()}
  const x=ok*5;G.xp+=x;setCombo();if(x)floatXP('+'+x);
  const mo=offs.length?offs.reduce((a,b)=>a+b,0)/offs.length:0;
  let msg=acc>=.9?'Right on the beat!':acc>=.6?'Nearly there':'Keep counting out loud';
@@ -587,6 +591,63 @@ function scoreRhythm(){
  $('pFb').className='fb'+(acc<.6?' bad':'');$('pFb').innerHTML=esc(msg)+(sub.length?`<small>${esc(sub.join(' · '))}</small>`:'');
  if(sr.lvl<RLV.length-1&&sr.recent.length>=3&&sr.recent.slice(-3).every(a=>a>=.9)){sr.lvl++;sr.recent=[];G.rup=true;G.xp+=30;setCombo();$('pFb').innerHTML+=`<small class="tick">New rhythm level: ${esc(RLV[sr.lvl].name)}</small>`}
  commit();renderRhythm(null);G.rto.push(setTimeout(()=>{if(G)nextLine()},2200))}
+
+/* ---------- teacher ---------- */
+const LANDMARKS=['F2','C3','F3','C4','G4','C5','G5'];
+const meanA=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
+const staffOf=n=>P(n).d>=28?'t':'b';
+const nearestLM=n=>{const d=P(n).d;return LANDMARKS.filter(l=>l!==n).sort((a,b)=>Math.abs(P(a).d-d)-Math.abs(P(b).d-d))[0]};
+function explainMix(n,pl,cnt){
+ const pi=/♯/.test(pl)?null:P(pl),dt=pi?pi.d-P(n).d:null,pos=posName(n,staffOf(n));
+ if(dt===null)return`When you see ${n} you sometimes hit a black key (${pl}, ${cnt}×). ${n} is a white key; check the key signature later, but for now every note is a white key.`;
+ if(Math.abs(dt)===1)return`You often play ${pl} when you see ${n} (${cnt}×). They are neighbours, so it is a line-or-space slip. ${n} is on ${pos}. Ask "line or space?" before you play.`;
+ if(Math.abs(dt)===7)return`Right letter, wrong octave: you play ${pl} for ${n} (${cnt}×). Find the nearest landmark, ${nearestLM(n)}, and count from there.`;
+ if(Math.abs(dt)===2)return`You play ${pl} for ${n} (${cnt}×), one skip away. Count lines carefully from ${nearestLM(n)} rather than guessing by shape.`;
+ return`You play ${pl} for ${n} (${cnt}×). ${n} is on ${pos}. Start from ${nearestLM(n)} and count steps.`}
+function teacher(post){
+ const out=[],td=dayNum(today()),push=(t,x,w)=>out.push({t,x,w});
+ if(!S.sessions.length)return[{t:'info',x:'I will start giving feedback after your first session. Aim for 5 minutes a day. Short and daily beats long and rare.'}];
+ const gap=S.last?td-dayNum(S.last):0;
+ if(!post){
+  if(gap>=7)push('back',`It has been ${gap} days. Expect to be slower today, which is normal, and your weaker notes will come up first. Try putting 5 minutes at a fixed time, like right after breakfast.`,10);
+  else if(gap>=2)push('back',`${gap} days since your last session. Early on, note reading fades quickly without daily practice, so today starts with review. Even 3 minutes on busy days keeps it going.`,10);
+  else if(S.streak>=3)push('good',`${S.streak} days in a row. Steady daily practice is what builds reading speed.`,3)}
+ const ss=S.sessions.filter(s=>s.kind==='daily'&&s.n>=8);
+ if(ss.length>=4){const A=ss.slice(-3),B=ss.slice(-6,-3);
+  if(B.length>=2){const accA=meanA(A.map(s=>s.acc)),accB=meanA(B.map(s=>s.acc)),mA=meanA(A.filter(s=>s.med).map(s=>s.med)),mB=meanA(B.filter(s=>s.med).map(s=>s.med));
+   const newStage=A.some(s=>s.stage!==B[B.length-1].stage);
+   if(accA!=null&&accB!=null&&accA-accB<-.07)push(newStage?'info':'fix',newStage?`Accuracy dipped from ${pct(accB)} to ${pct(accA)} because new notes were added. That is expected for a few sessions.`:`Accuracy dropped from ${pct(accB)} to ${pct(accA)} over your last few sessions. That usually means rushing. Slow down until you are back at 90%; speed returns on its own.`,8);
+   else if(mA&&mB&&mB-mA>250)push('good',`You are getting faster: from ${sec(mB)} to ${sec(mA)} per note over your recent sessions${accA>=accB-.02?', without losing accuracy':''}.`,6);
+   else if(mA&&mB&&mA-mB>400&&!newStage)push('fix',`You have slowed down, from ${sec(mB)} to ${sec(mA)} per note. Check whether you are naming every note in your head. Try reading from the nearest landmark instead.`,6)}}
+ const since=S.stageSince?td-dayNum(S.stageSince):0,onStage=S.sessions.filter(s=>s.kind==='daily'&&s.stage===S.stage).length;
+ if(since>=10&&onStage>=6&&S.stage<STAGES.length-1){const r=S.recent,acc=r.length?r.filter(x=>x.ok).length/r.length:0,md=median(r.filter(x=>x.ok&&x.ms!=null).map(x=>x.ms));
+  if(acc<.9)push('fix',`You have been on "${STAGES[S.stage].name}" for ${since} days. Accuracy is what is holding you back (${pct(acc)}; 90% unlocks the next step). Work on the notes below, and slow down rather than guess.`,7);
+  else if(md>3000)push('fix',`You have been on "${STAGES[S.stage].name}" for ${since} days. Your accuracy is there (${pct(acc)}), but you take ${sec(md)} per note and need about 3 s. Try "Keep a beat" at a slow tempo to push quicker decisions.`,7)}
+ const hist=Object.entries(S.notes).filter(([n,s])=>(s.h||[]).length>=5).map(([n,s])=>({n,s,acc:meanA(s.h.slice(-10)),early:meanA(s.h.slice(0,Math.max(1,s.h.length-5))),late:meanA(s.h.slice(-5))}));
+ const weak=hist.filter(x=>x.acc<.8).sort((a,b)=>a.acc-b.acc).slice(0,2);
+ const said=new Set();for(const w of weak){const c=(S.conf||{})[w.n]||{},top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];if(top&&said.has(top[0]))continue;said.add(w.n);
+  push('fix',top&&top[1]>=2?explainMix(w.n,top[0],top[1]):`${w.n} is still shaky (${pct(w.acc)} right lately). It is on ${posName(w.n,staffOf(w.n))}. Start from ${nearestLM(w.n)} and count steps.`,9)}
+ const better=hist.filter(x=>x.s.h.length>=10&&x.early<.7&&x.late>=.9).sort((a,b)=>(b.late-b.early)-(a.late-a.early))[0];
+ if(better)push('good',`${better.n} has gone from shaky to solid (${pct(better.early)} to ${pct(better.late)}). That is the review system working.`,5);
+ const sr=S.rhythm;
+ if(sr.off&&sr.off.length>=4){const m=meanA(sr.off.slice(-6));if(m>50)push('fix',`In rhythm rounds you play about ${Math.round(m)} ms late on average. Count out loud and play exactly on the count, not just after it.`,5);else if(m<-50)push('fix',`In rhythm rounds you rush, about ${Math.round(-m)} ms early on average. Let the click lead, and count "1 and 2 and" out loud.`,5)}
+ if(sr.recent.length>=3&&meanA(sr.recent)<.7)push('fix','Rhythm is behind your note reading. Before each rhythm round, clap the line once while counting out loud.',5);
+ const rA=S.recent.slice(-24),rmd=median(rA.filter(x=>x.ok&&x.ms!=null).map(x=>x.ms)),racc=rA.length?rA.filter(x=>x.ok).length/rA.length:0;
+ if(S.set.pace==='wait'&&S.stage>=4&&rA.length>=20&&rmd&&rmd<1500&&racc>=.9)push('info','You are quick and accurate in "Wait for me" mode. Time to switch Pace to "Keep a beat" in Settings, because real music does not wait.',4);
+ if(!post){let pd=0,rd=0;for(let i=0;i<7;i++){const v=S.days[keyOf(td-i)];if(v&&v.n)pd++;if(v&&v.real)rd++}
+  if(S.stage>=2&&pd>=3&&rd<pd/2)push('fix',`Real music: you logged it on ${rd} of your last ${pd} practice days. The app drills notes, but reading real pieces daily is the single biggest predictor of sight-reading skill. Tick the box below when you do.`,6)}
+ const lw=S.weekly.slice(-2);if(lw.length===2){const d=lw[1].acc-lw[0].acc;push(d>=0?'good':'fix',d>=0?`Weekly check: ${pct(lw[1].acc)}, up from ${pct(lw[0].acc)}.`:`Weekly check went down, from ${pct(lw[0].acc)} to ${pct(lw[1].acc)}. Look at the notes to watch below; they are what cost you.`,4)}
+ out.sort((a,b)=>b.w-a.w);const cap=post?{fix:1,back:0,good:1,info:1}:{fix:3,back:1,good:1,info:1},used={},pick=[];for(const o of out){used[o.t]=(used[o.t]||0)+1;if(used[o.t]<=cap[o.t])pick.push(o)}
+ const fx=pick.filter(o=>o.t==='fix'||o.t==='back');return[...pick.filter(o=>o.t!=='fix'&&o.t!=='back'&&o.t!=='info'),...fx,...pick.filter(o=>o.t==='info')].slice(0,post?2:4)}
+function teacherHTML(post){const it=teacher(post);if(!it.length)return'<p class="muted">Nothing new to flag. Keep going.</p>';return`<ul class="clean">${it.map(i=>`<li><b class="${i.t==='fix'?'':'tick'}" style="${i.t==='fix'?'color:var(--bad)':''}">${i.t==='good'?'Going well':i.t==='fix'?'Work on':i.t==='back'?'Welcome back':'Next step'}:</b> ${esc(i.x)}</li>`).join('')}</ul>`}
+function reportText(){const L=[];L.push(`Piano sight-reading progress report (${today()})`);L.push(`Step ${S.stage+1}/${STAGES.length}: ${STAGES[S.stage].name}. Rhythm: ${RLV[S.rhythm.lvl].name}. Streak ${streakNow()} days. Level ${lvl()} (${S.xp} XP). Pace: ${S.set.pace}.`);
+ L.push('Recent sessions:');for(const s of S.sessions.slice(-10))L.push(`- ${s.d} ${s.kind}: ${Math.round((s.ms||0)/60000)} min, ${s.n} notes, ${pct(s.acc)} first try, ${sec(s.med)}/note${s.racc!=null?', rhythm '+pct(s.racc):''}`);
+ L.push('Notes (first-try accuracy, avg time, recent):');for(const[n,s]of Object.entries(S.notes).sort((a,b)=>P(b[0]).d-P(a[0]).d))if(s.s)L.push(`- ${n}: ${pct(s.f/s.s)}, ${sec(s.k?s.t/s.k:null)}, last ${(s.h||[]).slice(-10).join('')}`);
+ const c=S.conf||{};const cl=Object.entries(c).flatMap(([n,o])=>Object.entries(o).map(([p,k])=>({n,p,k}))).sort((a,b)=>b.k-a.k).slice(0,8);if(cl.length)L.push('Most common mix-ups: '+cl.map(x=>`saw ${x.n}, played ${x.p} (${x.k}x)`).join('; '));
+ if(S.rhythm.off&&S.rhythm.off.length)L.push(`Rhythm timing: average ${Math.round(meanA(S.rhythm.off))} ms (positive = late).`);
+ let rd=0,pd=0;const td=dayNum(today());for(let i=0;i<14;i++){const v=S.days[keyOf(td-i)];if(v&&v.n)pd++;if(v&&v.real)rd++}L.push(`Last 14 days: practiced ${pd} days, logged real music ${rd} days.`);
+ if(S.weekly.length)L.push('Weekly checks: '+S.weekly.slice(-6).map(w=>`${w.d} ${pct(w.acc)} ${sec(w.med)}`).join('; '));
+ L.push('Please review this like a piano teacher: what is improving, what is holding me back, and what should I focus on this week?');return L.join('\n')}
 
 /* ---------- saving as you go ---------- */
 function commit(g){g=g||G;if(!g||(!g.res.length&&!(g.rres||[]).length))return;
@@ -619,6 +680,7 @@ document.addEventListener('click',e=>{
  else if(a==='micon')micOn();
  else if(a==='cal')calibrate();
  else if(a==='backup')backup();
+ else if(a==='report'){overlay(`<h2>Report for a deeper review</h2><p class="muted">Copy this and paste it to Claude in your Music project. You will get a full teacher-style review of your progress.</p><textarea id="bkCode" readonly style="min-height:220px">${esc(reportText())}</textarea><div class="row" style="margin-top:10px"><button class="btn small" data-act="copy">Copy report</button><span id="bkMsg" class="muted"></span><button class="btn small ghost" data-act="close">Close</button></div>`)}
  else if(a==='close')overlay('');
  else if(a==='copy'){const t=$('bkCode').value;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('bkMsg').textContent='Copied'}).catch(()=>{$('bkCode').select();$('bkMsg').textContent='Select the code and copy it'})}
  else if(a==='restore'){try{const o=JSON.parse(decodeURIComponent(escape(atob($('bkIn').value.trim()))));if(typeof o!=='object'||o.xp==null)throw 0;S=load(o);save();overlay('');renderHome()}catch(err){$('bkIn').value='';$('bkIn').placeholder='That code did not work. Paste the whole code.'}}
@@ -628,6 +690,7 @@ $('sMins').addEventListener('change',e=>{S.set.mins=+e.target.value;save()});
 $('sBpm').addEventListener('change',e=>{S.set.bpm=Math.max(20,Math.min(120,+e.target.value||40));save()});
 $('sSens').addEventListener('input',e=>{S.set.sens=+e.target.value;S.set.gate=null;save();$('sensLab').textContent=sensText()});
 $('sOct').addEventListener('change',e=>{S.set.anyOct=e.target.checked;save()});
+$('realChk').addEventListener('change',e=>{const k=today(),v=S.days[k]||(S.days[k]={ms:0,n:0,ok:0});v.real=e.target.checked;save();renderHome()});
 document.addEventListener('pointerdown',e=>{if(e.target.closest('#pPad')&&G&&G.mode==='rhythm'){e.preventDefault();rhythmHit(now())}});
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&G&&G.mode==='rhythm'&&!e.repeat){e.preventDefault();rhythmHit(now());return}if(e.key==='Escape'&&!$('ov').hidden&&!G)overlay('')});
 window.__T={S:()=>S,G:()=>G,onNote,detect,Mic};
