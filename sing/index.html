@@ -112,6 +112,7 @@ canvas#lane{display:block;width:100%;height:min(38vh,280px)}
 .ring{display:block;margin:0 auto}
 .float{position:fixed;font-weight:800;color:var(--hot);pointer-events:none;animation:up 1s ease-out forwards;font-size:22px;z-index:30;text-shadow:0 1px 3px #0008}
 @keyframes up{to{transform:translateY(-50px);opacity:0}}
+.micline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;margin:0 0 8px}.micline .meter{width:90px}.micline .note{flex:1 1 180px;text-align:center}.sens{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border-radius:12px;padding:2px}.sens button{width:40px;height:40px;border-radius:10px;font-size:22px;font-weight:700}.sens b{min-width:1.2em;text-align:center}
 .meter{height:8px;background:var(--line);border-radius:4px;overflow:hidden;width:140px}
 .meter i{display:block;height:100%;background:var(--ok);width:0}
 .meter i.weak{background:var(--warn)}
@@ -244,6 +245,7 @@ canvas#lane{display:block;width:100%;height:min(38vh,280px)}
 <p class="muted" id="sSub"></p>
 <div id="sExtra"></div>
 <div class="lanebox" id="laneBox"><canvas id="lane"></canvas><span class="tgt" id="lTgt" hidden></span><span class="you" id="lYou"></span></div>
+<div class="micline"><span class="meter"><i id="sMeter"></i></span><span id="micTxt" class="note">Mic starting…</span><span class="sens"><button type="button" data-act="sensdn" aria-label="Lower mic sensitivity">−</button><b id="sensV"></b><button type="button" data-act="sensup" aria-label="Raise mic sensitivity">+</button></span><button class="btn small ghost" id="micFix" data-act="micfix" hidden>Fix mic</button></div>
 <div class="status" id="sStatus"></div>
 <div class="sbtns" id="sBtns"></div>
 </div>
@@ -319,15 +321,16 @@ const Syn={play(m,dur=1,when=0,vol=.22){const c=ac(),t=c.currentTime+when+.02,f=
  stopHold(){if(this.drone){this.drone();this.drone=null}},
  ding(ok=true){const c=ac(),t=c.currentTime+.01,o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(ok?880:330,t);if(ok)o.frequency.setValueAtTime(1320,t+.08);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.25);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.3);if(!S.set.guide)Mic.mute=Math.max(Mic.mute,now()+380)}};
 
-const GATES=[.03,.015,.008,.004,.002];
-const Mic={on:false,an:null,buf:null,ds:null,stream:null,noise:.002,mute:0,trace:[],med:[],cur:null,onFrame:null,lastT:0,rms:0,
+const GATES=[.006,.003,.0015,.0008,.0004];
+const Mic={on:false,an:null,buf:null,ds:null,stream:null,noise:.0003,mute:0,trace:[],med:[],cur:null,onFrame:null,lastT:0,rms:0,
  async start(){if(this.on)return;const c=ac();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nomic');
   this.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
   if(c.state==='suspended')await c.resume();
-  const src=c.createMediaStreamSource(this.stream);this.an=c.createAnalyser();this.an.fftSize=2048;this.buf=new Float32Array(2048);this.ds=new Float32Array(1024);
-  const z=c.createGain();z.gain.value=0;src.connect(this.an);this.an.connect(z);z.connect(c.destination);
+  this.wire(c);this.buf=new Float32Array(2048);this.ds=new Float32Array(1024);
   this.on=true;this.lastT=now();const tick=()=>{requestAnimationFrame(tick);this.frame()};tick()},
+ wire(c){const src=c.createMediaStreamSource(this.stream);this.an=c.createAnalyser();this.an.fftSize=2048;const z=c.createGain();z.gain.value=0;src.connect(this.an);this.an.connect(z);z.connect(c.destination);this.silent=0;this.quiet=0;this.noPitch=0},
+ async rebuild(){try{if(AC)AC.close()}catch(e){}AC=null;const c=ac();try{this.stream.getTracks().forEach(t=>t.stop())}catch(e){}this.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});if(c.state==='suspended')await c.resume();this.wire(c)},
  gate(){return Math.max(GATES[S.set.sens-1]||.008,this.noise*2.5)},
  frame(){const t=now(),dt=Math.min(100,t-this.lastT);this.lastT=t;if(AC.state==='suspended')AC.resume();
   const b=this.buf;this.an.getFloatTimeDomainData(b);let e=0;for(let i=0;i<b.length;i++)e+=b[i]*b[i];const rms=Math.sqrt(e/b.length);this.rms=rms;
@@ -337,8 +340,9 @@ const Mic={on:false,an:null,buf:null,ds:null,stream:null,noise:.002,mute:0,trace
   else{const d=this.ds;for(let i=0;i<1024;i++)d[i]=(b[2*i]+b[2*i+1])*.5;const r=detect(d,AC.sampleRate/2);
    if(r&&r.c>.8&&r.f>65&&r.f<1250){const v=69+12*Math.log2(r.f/440);this.med.push(v);if(this.med.length>3)this.med.shift();
     if(this.med.length>=2){const md=median(this.med);if(Math.abs(v-md)<1)m=v;else if(this.med.length===3)m=md}}else this.med=[]}
+  this.silent=rms<1e-5?this.silent+dt:0;this.quiet=rms<g?this.quiet+dt:0;this.noPitch=rms>=g&&m==null&&t>=this.mute?this.noPitch+dt:m!=null?0:this.noPitch;
   this.cur=m;this.trace.push({t,m});while(this.trace.length&&t-this.trace[0].t>6000)this.trace.shift();
-  meter(rms/g);
+  meter(rms/g);micLine(t);
   if(this.onFrame)this.onFrame(m,dt,t);
   if(!$('sess').hidden)Lane.draw(t)}};
 function detect(b,sr){const N=b.length,maxT=Math.min(Math.floor(sr/62),N>>1),minT=Math.max(2,Math.floor(sr/1300));const ns=new Float32Array(maxT+2);
@@ -347,7 +351,14 @@ function detect(b,sr){const N=b.length,maxT=Math.min(Math.floor(sr/62),N>>1),min
  let t=minT;while(t<maxT&&ns[t]>0)t++;const pk=[];let best=0;
  for(;t<=maxT;t++){if(ns[t]>0&&ns[t]>=ns[t-1]&&ns[t]>ns[t+1]){pk.push(t);if(ns[t]>best)best=ns[t]}}
  if(!pk.length)return null;const p=pk.find(x=>ns[x]>=.88*best);const a=ns[p-1],c=ns[p],d=ns[p+1],den=a-2*c+d,sh=den?(a-d)/(2*den):0;return{f:sr/(p+sh),c}}
-function meter(v){const w=Math.max(0,Math.min(1,Math.log10(1+9*Math.min(v,4)/4)));const el=$('setMeter');if(el){el.style.width=(w*100)+'%';el.classList.toggle('weak',v<1)}}
+function meter(v){const w=Math.max(0,Math.min(1,Math.log10(1+9*Math.min(v,4)/4)));for(const id of['setMeter','sMeter']){const el=$(id);if(el){el.style.width=(w*100)+'%';el.classList.toggle('weak',v<1)}}}
+let mlT=0;function micLine(t){if($('sess').hidden||t-mlT<250)return;mlT=t;const el=$('micTxt');if(!el)return;let s,fix=false;
+ if(t<Mic.mute)s='Playing the note…';
+ else if(Mic.silent>2000){s='No sound is reaching the app. Check the browser is using the right microphone, then tap Fix mic.';fix=true}
+ else if(Mic.quiet>2500)s='Too quiet for me: sing a little louder, move closer, or tap + to raise sensitivity.';
+ else if(Mic.noPitch>1500)s='I hear sound but not a clear note. Sing one steady “ah”.';
+ else if(Mic.cur!=null)s='Hearing you: '+nm(Mic.cur);else s='Mic on, listening…';
+ el.textContent=s;$('micFix').hidden=!fix;$('sensV').textContent=S.set.sens}
 
 /* ---------- pitch lane ---------- */
 const Lane={target:null,tol:50,center:57,hits:[],
@@ -523,10 +534,10 @@ function renderRec(){if(Rec.el!=='recBox'||!$('sessRec'))Rec.mount('recBox')}
 function rangeTest(){ac();showScreen('sess');Sess=null;$('sTrack').style.width='0%';$('sXp').textContent=S.xp;setTarget(null);$('laneBox').hidden=false;$('sExtra').innerHTML='';
  const R={sp:null,lo:null,hi:null};let j=0;
  const steps=[
-  {t:'Your speaking note',d:'Sing a relaxed “ah” at the pitch you talk at, and hold it for about 3 seconds.',run(){const v=[];Mic.onFrame=m=>{if(m!=null)v.push(m);stat(v.length?`Got it… ${Math.min(100,Math.round(v.length/150*100))}%`:'Sing “ah”…',v.length?'ok':'');if(v.length>=150){R.sp=median(v);nx()}}}},
+  {t:'Your speaking note',d:'Sing a relaxed “ah” at the pitch you talk at, and hold it for about 3 seconds.',run(){const v=[];let ms=0;Mic.onFrame=(m,dt)=>{if(m!=null){v.push(m);ms+=dt}stat(v.length?`Got it… ${Math.min(100,Math.round(ms/2500*100))}%`:'Sing “ah”…',v.length?'ok':'');if(ms>=2500){R.sp=median(v);nx()}}}},
   {t:'Slide down',d:'From that note, slide down slowly on “ah” to the lowest note that still feels easy. Stop before it gets croaky.',run(){stable(v=>{R.lo=R.lo==null?v:Math.min(R.lo,v);stat('Lowest so far: '+nm(R.lo),'ok')});timer(9)}},
   {t:'Slide up',d:'Now from the middle, slide up to the highest note that feels easy. A light, airy sound is fine. Never strain.',run(){stable(v=>{R.hi=R.hi==null?v:Math.max(R.hi,v);stat('Highest so far: '+nm(R.hi),'ok')});timer(9)}}];
- function stable(cb){const w=[];Mic.onFrame=m=>{if(m==null){w.length=0;return}w.push(m);if(w.length>8)w.shift();if(w.length>=8&&Math.max(...w)-Math.min(...w)<1)cb(median(w))}}
+ function stable(cb){const w=[];Mic.onFrame=m=>{if(m==null){w.length=0;return}w.push(m);if(w.length>6)w.shift();if(w.length>=6&&Math.max(...w)-Math.min(...w)<1.5)cb(median(w))}}
  function timer(s){let l=s;$('sExtra').innerHTML=`<div class="timer" id="tm">${l}</div>`;const t=()=>{l--;const e=$('tm');if(e)e.textContent=Math.max(0,l);if(l<=0)nx();else later(t,1000)};later(t,1000)}
  function nx(){clearAll();j++;show()}
  function show(){$('sExtra').innerHTML='';stat('');
@@ -546,8 +557,8 @@ function renderKey(){const b=$('keyBox');if(!b)return;const s=S.song;if(s.lo==nu
 async function keyCheck(){ac();if(!S.range){rangeTest();return}if(!await ensureMic())return;showScreen('sess');setTarget(null);$('laneBox').hidden=false;const got={};let j=0;
  const steps=[['lo','Lowest note of your song','Sing the lowest note of the song and hold it for 2 seconds.'],['hi','Highest note of your song','Now sing the highest note of the song and hold it for 2 seconds. Don’t push.']];
  const run=()=>{clearAll();$('sExtra').innerHTML='';if(j>=2){S.song.lo=Math.round(Math.min(got.lo,got.hi));S.song.hi=Math.round(Math.max(got.lo,got.hi));save();Sess=null;showScreen('app');setTab('song');return}
-  const[k,t,d]=steps[j];head(`Key check · ${j+1} of 2`,t,d);$('sTrack').style.width=(j/2*100)+'%';stat('Sing…');const v=[];
-  Mic.onFrame=m=>{if(m==null)return;v.push(m);stat(`${nm(median(v))} · ${Math.min(100,Math.round(v.length/100*100))}%`,'ok');if(v.length>=100){got[k]=median(v.slice(20));j++;run()}}};
+  const[k,t,d]=steps[j];head(`Key check · ${j+1} of 2`,t,d);$('sTrack').style.width=(j/2*100)+'%';stat('Sing…');const v=[];let ms=0;
+  Mic.onFrame=(m,dt)=>{if(m==null)return;v.push(m);ms+=dt;stat(`${nm(median(v))} · ${Math.min(100,Math.round(ms/1800*100))}%`,'ok');if(ms>=1800){got[k]=median(v.slice(Math.floor(v.length/5)));j++;run()}}};
  btns([['Cancel','home']]);Sess={};run()}
 
 /* ---------- events ---------- */
@@ -555,6 +566,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act],[data
  if(b.dataset.tab){setTab(b.dataset.tab);return}
  if(b.parentElement.classList.contains('seg')){const id=b.parentElement.id,v=b.dataset.v;if(id==='sMins')S.set.mins=+v;if(id==='sTheme'){S.set.theme=v;applyTheme()}save();render();return}
  const a=b.dataset.act;
+ if(a==='sensup'||a==='sensdn'){S.set.sens=clamp(S.set.sens+(a==='sensup'?1:-1),1,5);save();$('sensV').textContent=S.set.sens;return}
+ if(a==='micfix'){Mic.rebuild().catch(()=>{});return}
  if(Sess&&typeof Sess[a]==='function'){Sess[a]();return}
  if(a==='start')startSession();
  else if(a==='range')rangeTest();
