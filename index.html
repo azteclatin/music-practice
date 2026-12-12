@@ -142,7 +142,7 @@ ul.clean li:first-child{border-top:0}
 <label class="set">Pace <span class="seg" id="sPace"><button type="button" data-v="wait">Wait for me</button><button type="button" data-v="beat">Keep a beat</button></span></label>
 <label class="set" id="bpmRow">Beat speed (adjusts itself) <input type="number" id="sBpm" min="20" max="120" step="2" style="width:90px"></label>
 <label class="set">Input <span class="seg" id="sInput"><button type="button" data-v="mic">Listen (mic)</button><button type="button" data-v="tap">Tap keys</button></span></label>
-<label class="set">Mic sensitivity <select id="sSens"><option value="1">Low (noisy room)</option><option value="2">Normal</option><option value="3">High (quiet piano)</option></select></label>
+<label class="set">Mic sensitivity <span class="row"><span id="sensLab" class="muted"></span><input type="range" id="sSens" min="1" max="5" step="1" style="width:150px;accent-color:var(--acc)"></span></label>
 <label class="set">Count a note right in any octave <input type="checkbox" id="sOct"></label>
 <div class="row" style="margin-top:10px"><button class="btn small ghost" data-act="mictest">Test the mic</button><button class="btn small ghost" data-act="intro">What are clefs?</button><button class="btn small ghost" data-act="backup">Back up progress</button></div>
 </div>
@@ -212,6 +212,8 @@ const blank=()=>({xp:0,stage:0,streak:0,last:null,first:null,days:{},notes:{},re
 let S;
 const load=raw=>{const b=blank(),o=Object.assign(b,raw||{});o.set=Object.assign(blank().set,o.set||{});return o};
 try{S=load(JSON.parse(localStorage.getItem(KEY)||'null'))}catch(e){S=blank()}
+const GATES=[.012,.006,.003,.0015,.0007];
+if(!S.set.v2){S.set.sens={1:2,2:3,3:4}[S.set.sens]||3;S.set.v2=1}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const NS=n=>S.notes[n]||(S.notes[n]={s:0,f:0,t:0,k:0,b:0});
 const weight=n=>{const st=S.notes[n];if(!st||!st.s)return 2.2;return[3,2.2,1.6,1.25,1][st.b]};
@@ -285,10 +287,10 @@ const Mic={on:false,ac:null,an:null,buf:null,stream:null,last:{m:null,floor:0,t:
   this.an=this.ac.createAnalyser();this.an.fftSize=2048;this.buf=new Float32Array(2048);
   const z=this.ac.createGain();z.gain.value=0;src.connect(this.an);this.an.connect(z);z.connect(this.ac.destination);
   this.on=true;this.loop();return true},
- gate(){return Math.max([0,.02,.009,.004][S.set.sens]||.009,this.noise*3)},
+ gate(){if(S.set.gate)return Math.max(S.set.gate,this.noise*1.4);return Math.max(GATES[S.set.sens-1]||.003,this.noise*2.2)},
  loop(){let f=0;const tick=()=>{if(!this.on)return;requestAnimationFrame(tick);if(++f%2)return;if(this.ac.state==='suspended')this.ac.resume();this.an.getFloatTimeDomainData(this.buf);this.process(this.buf,this.ac.sampleRate)};tick()},
  process(b,sr){
-  const N=b.length;let e=0;for(let i=0;i<N;i++)e+=b[i]*b[i];const rms=Math.sqrt(e/N);this.rms=rms;
+  const N=b.length;let e=0;for(let i=0;i<N;i++)e+=b[i]*b[i];const rms=Math.sqrt(e/N);this.rms=rms;if(this.cal)this.cal.push(rms);
   const gate=this.gate();
   meters(rms/gate);
   if(rms<gate){this.noise=this.noise*.98+rms*.02;this.hist=[];this.last.floor=Math.min(this.last.floor,rms);if(now()-this.last.t>1500)this.last.m=null;return}
@@ -361,13 +363,25 @@ function renderHome(){
  $('noteGrid').innerHTML=(tr.length?`<p class="muted" style="margin-top:10px">Treble (right hand)</p><div class="notes">${tr.map(cell).join('')}</div>`:'')+(bs.length?`<p class="muted" style="margin-top:12px">Bass (left hand)</p><div class="notes">${bs.map(cell).join('')}</div>`:'');
  $('plan').innerHTML=STAGES.map((s,i)=>`<li>${i<S.stage?'<span class="tick">✓</span> ':i===S.stage?'<b class="tick">Now:</b> ':'<span class="muted">'}${esc(s.name)}${i>S.stage?'</span>':''}${i===S.stage?`<div class="prog"><i style="width:${stageProg()*100}%"></i></div>`:''}</li>`).join('');
  // settings
- $('sMins').value=S.set.mins;$('sBpm').value=S.set.bpm;$('sSens').value=S.set.sens;$('sOct').checked=S.set.anyOct;
+ $('sMins').value=S.set.mins;$('sBpm').value=S.set.bpm;$('sSens').value=S.set.sens;$('sensLab').textContent=sensText();$('sOct').checked=S.set.anyOct;
  for(const[b,v]of[['sPace',S.set.pace],['sInput',S.set.input]])for(const x of $(b).children)x.setAttribute('aria-pressed',x.dataset.v===v);
  $('bpmRow').hidden=S.set.pace!=='beat';
 }
+function sensText(){return S.set.gate?'Calibrated':['Lowest','Low','Normal','High','Highest'][S.set.sens-1]}
 function stageProg(){const r=S.recent.slice(-24);if(!r.length)return 0;const acc=r.filter(x=>x.ok).length/r.length;return Math.min(1,(r.length/24)*.5+Math.min(1,acc/.9)*.5*(r.length/24))}
 function streakNow(){if(!S.last)return 0;const g=dayNum(today())-dayNum(S.last);return g<=1?S.streak:0}
 
+async function calibrate(){
+ if(!Mic.on){try{await Mic.start()}catch(e){return}}
+ const msg=$('calMsg'),btn=$('calBtn');btn.disabled=true;const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ const pctl=(a,p)=>{const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(p*s.length))]||0};
+ msg.innerHTML='<b>Stay quiet…</b>';Mic.cal=[];await wait(2000);const quiet=Mic.cal;
+ msg.innerHTML='<b>Now play 4 or 5 soft notes…</b>';Mic.cal=[];await wait(5000);const play=Mic.cal;Mic.cal=null;btn.disabled=false;
+ const noise=pctl(quiet,.9),loud=pctl(play,.8);
+ if(loud<noise*2.5){msg.innerHTML='<b style="color:var(--bad)">I could not hear the piano over the room noise.</b> Move the phone closer to the strings (on the music stand, near the middle) and try again.';return}
+ const g=Math.max(noise*1.6,Math.min(loud*.3,Math.sqrt(noise*loud)));
+ S.set.gate=+g.toFixed(5);Mic.noise=noise;save();
+ msg.innerHTML='<b class="tick">Calibrated.</b> Soft playing should register now. If it picks up noise, set Mic sensitivity lower in Settings.'}
 /* ---------- intro ---------- */
 let introStep=0;
 const INTRO=[
@@ -375,10 +389,10 @@ const INTRO=[
 ()=>`<h2>How practice works</h2><ul class="clean"><li><b>Look, then play.</b> A short line of notes appears. Play each one on your piano. The app listens and moves on when it hears the right key.</li><li><b>Start with landmarks.</b> You begin with three treble notes you can find instantly, then add their neighbours, then the bass clef, then both together.</li><li><b>Read ahead.</b> While you play one note, glance at the next. That habit is what makes reading fluent.</li><li><b>Small steps.</b> New notes unlock when you are about 90% right and quick. Notes you miss come back more often.</li><li><b>5 minutes a day</b> beats an hour once a week. Keep your streak going, and take the weekly check to see your progress.</li></ul>`,
 ()=>`<h2>Check the microphone</h2><p>Put your phone on the music stand and allow the microphone. Then play <b>middle C</b> (the white key just left of the two black keys near the middle of the piano).</p>${micTestHTML()}<p class="note">If the mic can't be used here, you can still practise by tapping an on-screen keyboard. You can switch any time in Settings.</p>`
 ];
-function micTestHTML(){return`<div class="card" style="text-align:center;margin:12px 0"><div id="tNote" style="font-size:48px;font-weight:800;line-height:1.1">–</div><div class="muted" id="tMsg">Not listening yet</div><div class="meter" style="max-width:240px;margin:10px auto"><i id="tMeter"></i></div><div class="paper" id="tStaff" style="background:#fff;border-radius:14px;max-width:280px;margin:8px auto"></div><button class="btn" data-act="micon" id="tBtn">Allow microphone</button></div>`}
+function micTestHTML(){return`<div class="card" style="text-align:center;margin:12px 0"><div id="tNote" style="font-size:48px;font-weight:800;line-height:1.1">–</div><div class="muted" id="tMsg">Not listening yet</div><div class="meter" style="max-width:240px;margin:10px auto"><i id="tMeter"></i></div><div class="paper" id="tStaff" style="background:#fff;border-radius:14px;max-width:280px;margin:8px auto"></div><button class="btn" data-act="micon" id="tBtn">Allow microphone</button><div id="calBox" ${Mic.on?'':'hidden'}><p class="muted" style="margin-top:12px">Piano not heard unless you play loudly? Calibrate: 2 seconds of quiet, then play a few soft notes.</p><button class="btn ghost" data-act="cal" id="calBtn">Calibrate the mic</button><p id="calMsg" class="muted"></p></div></div>`}
 function micTestStaff(m){const el=$('tStaff');if(!el)return;if(m==null){el.innerHTML=staffSVG({clef:'g',notes:[],minW:150,aria:'Empty staff'});return}const inf=midiInfo(m);const st=inf.d>=28?'t':'b';el.innerHTML=staffSVG({clef:'g',notes:[{n:dName(inf.d),st,label:inf.name}],minW:150,aria:'You played '+inf.name})}
 function testListener(m){const inf=midiInfo(m);if($('tNote'))$('tNote').textContent=inf.name;micTestStaff(m);if($('tMsg'))$('tMsg').innerHTML=m===60?'<b class="tick">That is middle C. The mic works.</b>':'Heard '+esc(inf.name)+(inf.name==='C4'?'':'. Try middle C (C4).')}
-async function micOn(){const b=$('tBtn');try{await Mic.start();Mic.listener=testListener;if($('tMsg'))$('tMsg').textContent='Listening. Play a note.';if(b)b.hidden=true;S.set.input='mic';save()}catch(e){if($('tMsg'))$('tMsg').innerHTML='<b style="color:var(--bad)">The microphone is not available on this page.</b> '+(e&&e.name==='NotAllowedError'?'Permission was blocked. Allow the mic for this site in your browser settings, or use tap keys.':'Use the mic version of this app, or tap keys.');S.set.input='tap';save()}}
+async function micOn(){const b=$('tBtn');try{await Mic.start();Mic.listener=testListener;if($('tMsg'))$('tMsg').textContent='Listening. Play a note.';if(b)b.hidden=true;if($('calBox'))$('calBox').hidden=false;S.set.input='mic';save()}catch(e){if($('tMsg'))$('tMsg').innerHTML='<b style="color:var(--bad)">The microphone is not available on this page.</b> '+(e&&e.name==='NotAllowedError'?'Permission was blocked. Allow the mic for this site in your browser settings, or use tap keys.':'Use the mic version of this app, or tap keys.');S.set.input='tap';save()}}
 function renderIntro(){$('introBody').innerHTML=INTRO[introStep]();$('introDots').innerHTML=INTRO.map((_,i)=>`<i class="${i===introStep?'on':''}"></i>`).join('');$('introNext').textContent=introStep===INTRO.length-1?'Finish':'Next';if(introStep===2){micTestStaff(null);if(Mic.on){Mic.listener=testListener;$('tBtn').hidden=true;$('tMsg').textContent='Listening. Play a note.'}}}
 
 /* ---------- game ---------- */
@@ -512,6 +526,7 @@ document.addEventListener('click',e=>{
  else if(a==='introBack'){if(introStep>0){introStep--;renderIntro()}else{show('home');renderHome()}}
  else if(a==='introNext'){if(introStep<INTRO.length-1){introStep++;renderIntro()}else{S.intro=true;save();Mic.listener=null;show('home');renderHome()}}
  else if(a==='micon')micOn();
+ else if(a==='cal')calibrate();
  else if(a==='backup')backup();
  else if(a==='close')overlay('');
  else if(a==='copy'){const t=$('bkCode').value;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{$('bkMsg').textContent='Copied'}).catch(()=>{$('bkCode').select();$('bkMsg').textContent='Select the code and copy it'})}
@@ -520,7 +535,7 @@ document.addEventListener('click',e=>{
 for(const[id,key]of[['sPace','pace'],['sInput','input']])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.set[key]=b.dataset.v;save();renderHome()});
 $('sMins').addEventListener('change',e=>{S.set.mins=+e.target.value;save()});
 $('sBpm').addEventListener('change',e=>{S.set.bpm=Math.max(20,Math.min(120,+e.target.value||40));save()});
-$('sSens').addEventListener('change',e=>{S.set.sens=+e.target.value;save()});
+$('sSens').addEventListener('input',e=>{S.set.sens=+e.target.value;S.set.gate=null;save();$('sensLab').textContent=sensText()});
 $('sOct').addEventListener('change',e=>{S.set.anyOct=e.target.checked;save()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ov').hidden&&!G)overlay('')});
 window.__T={S:()=>S,G:()=>G,onNote,detect,Mic};
