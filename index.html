@@ -1079,11 +1079,11 @@ ul.clean li:first-child{border-top:0}
   };
   const dayNum = (k) => {
     const [y, m, d] = k.split("-").map(Number);
-    return Math.round(new Date(y, m - 1, d).getTime() / 864e5);
+    return Math.round(Date.UTC(y, m - 1, d) / 864e5);
   };
   const keyOf = (n) => {
     const t = new Date(n * 864e5);
-    return t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0");
+    return t.getUTCFullYear() + "-" + String(t.getUTCMonth() + 1).padStart(2, "0") + "-" + String(t.getUTCDate()).padStart(2, "0");
   };
   const median = (a) => {
     if (!a.length) return null;
