@@ -1322,7 +1322,7 @@ ul.clean li:first-child{border-top:0}
       const tg0 = this.target;
       let tgHit = false;
       if (tg0 != null) {
-        const ft = 440 * Math.pow(2, (tg0 - 69) / 12), lo = ft < 150, fs = lo ? [2 * ft, 3 * ft, ft / 2, ft / 3, ft / 4] : [ft, ft / 2, ft / 3, ft / 4], E = FR.E * b.length || 1e-12;
+        const ft = 440 * Math.pow(2, (tg0 - 69) / 12), lo = ft < 150, fs = lo ? [2 * ft, 3 * ft, ft / 2, ft / 3, ft / 4, ft * 2 / 3, ft * 3 / 4, ft * 3 / 2, ft] : [ft, ft / 2, ft / 3, ft / 4], E = FR.E * b.length || 1e-12;
         if (this.tg1 !== tg0) {
           this.tg1 = tg0;
           this.tp = fs.map(() => []);
@@ -1330,9 +1330,13 @@ ul.clean li:first-child{border-top:0}
           this.inRise = false;
         }
         const pw = fs.map((f) => gz2(b, sr, f)), rise = pw.map((p, i) => riseIn2(this.tp[i], p, E, i < (lo ? 2 : 1) ? 8e-3 : 2e-3));
-        const up = lo ? rise[0] && rise[1] : rise[0], sub = rise.some((x, i) => x && i >= (lo ? 2 : 1) && pw[i] > 0.03 * pw[0]);
-        if (sub) this.subT = now();
-        if (up && !sub && now() - (this.subT || -1e9) > 150) {
+        const up = lo ? rise[0] && rise[1] || rise[1] || rise[0] && rise[8] : rise[0], sub = rise.some((x, i) => x && i >= (lo ? 2 : 1) && i < 8 && pw[i] > 0.1 * pw[0]);
+        if (sub) {
+          this.subT = now();
+          this.subI = rise.findIndex((x, i) => x && i >= (lo ? 2 : 1) && i < 8 && pw[i] > 0.1 * pw[0]);
+        }
+        const subOn = now() - (this.subT || -1e9) <= 150 && pw[this.subI] > 0.1 * pw[0];
+        if (up && !sub && !subOn) {
           if (!this.inRise) this.tgRiseT = now();
           this.inRise = true;
         } else {
@@ -1404,7 +1408,7 @@ ul.clean li:first-child{border-top:0}
       }
       if (ring[m] != null) {
         const atk = t - aT < 300 && t - aT >= 50 && aT > ring[m] + 80;
-        if (!(m === tg0 ? tgRecent || atk && near : rH[m] && rH[m].T > ring[m] + 80 && t - rH[m].T < 300 && !(t - rT < 300) && pres2(b, sr, 440 * Math.pow(2, (m - 69) / 12)) >= 1.3)) return;
+        if (!(m === tg0 ? tgRecent || atk && near : rH[m] && rH[m].T > ring[m] + 150 && t - rH[m].T < 300 && !(t - rT < 300) && !(tg0 != null && m < 52 && Math.abs(m - tg0) <= 2) && pres2(b, sr, 440 * Math.pow(2, (m - 69) / 12)) >= 1.3)) return;
       }
       if (L.m != null && t - L.t < 900 && ([12, 19, 24, -12].includes(m - L.m) && !onset || [-12, -19, -24, -28, -31, -34, -36].includes(m - L.m) && !(aT > L.t + 80))) return;
       if (m !== tg0) {
